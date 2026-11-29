@@ -397,3 +397,10 @@ body.locked .toast.show{transform:translate(-50%,0)}
 .amt .mini span{font-size:10px;width:auto;margin:0 2px 0 6px}
 .amt .mini b{min-width:22px;font-size:17px;text-align:center}
 .amt .mini button{width:28px;height:40px}
+
+/* Feinschliff Formular */
+.amt .stufe{font-size:12px;font-weight:700;color:var(--t2);background:var(--card2);border-radius:999px;padding:5px 9px;white-space:nowrap}
+.form .chiprow .chip{padding:12px 11px;font-size:16px}
+.form .tg.row{min-height:62px;font-size:16px}
+.form .note{padding:7px 10px;font-size:13px}
+.tpill button[data-act=vonMinus]{padding-left:6px;padding-right:9px}
