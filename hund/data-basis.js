@@ -8,15 +8,15 @@ HUND.cats = [
   { id: 'leine', n: 'Leinenführigkeit', e: '🦮', d: 'Lockere Leine durch Belohnungsposition, Stopp-and-go, Richtungswechsel und Schnüffeln als Belohnung. Dazu: Schleppleine sicher nutzen.' },
   { id: 'rueckruf', n: 'Rückruf', e: '📣', d: 'Notfall-Pfiff, Alltags-Rückruf, Umorientierung, Check-ins und Stopp-Signal – Schritt für Schritt an der Schleppleine.' },
   { id: 'allein', n: 'Alleinbleiben', e: '🏠', d: 'Messen statt raten, kleine Schritte mit variabler Dauer, Rituale entkoppeln. Bei echter Trennungsangst: professionelle Hilfe.' },
-  { id: 'ruhe', n: 'Ruhe & Entspannung', e: '😌', d: 'Deckentraining, konditionierte Entspannung, Runterfahren, Ruhe draußen – und genug Schlaf als Basis für alles.' },
+  { id: 'ruhe', n: 'Ruhe & Entspannung', e: '😌', d: 'Deckentraining, Hundebox, konditionierte Entspannung, Runterfahren, Ruhe draußen – und genug Schlaf als Basis für alles.' },
   { id: 'impuls', n: 'Impulskontrolle & Frust', e: '⏸️', d: 'Warten können an Napf, Tür und Spielzeug, Frust aushalten, zwischen Aufregung und Ruhe wechseln.' },
   { id: 'handling', n: 'Akzeptanz & Pflege', e: '🩺', d: 'Kooperatives Handling: Kinn auflegen, Krallen, Zähne, Maulkorb, Geschirr, Tierarzt, richtiges Tragen.' },
-  { id: 'sozial', n: 'Begegnungen & Toleranz', e: '🐕‍🦺', d: 'Hunde, Menschen, Kinder, Besuch, Radfahrer: Abstand, Bogen, „Schau mal“, Kehrtwende, faire Kontakte.' },
-  { id: 'umwelt', n: 'Umwelt & Alltag', e: '🏙️', d: 'Auto, Bus und Bahn, Stadt, Geräusche, Untergründe, Silvester – gelassen durch den Alltag.' },
+  { id: 'sozial', n: 'Begegnungen & Toleranz', e: '🐕‍🦺', d: 'Hunde, Menschen, Kinder, Besuch, Radfahrer: Abstand, Bogen, „Schau mal“, Kehrtwende, faire Kontakte – und ein Plan, wenn ein freilaufender Hund auf euch zukommt.' },
+  { id: 'umwelt', n: 'Umwelt & Alltag', e: '🏙️', d: 'Auto, Bus und Bahn, Stadt, Geräusche, Untergründe, Neues und Gruseliges, Silvester – gelassen durch den Alltag.' },
   { id: 'jagd', n: 'Jagdverhalten', e: '🦌', d: 'Antijagdtraining für Dackel × Bracke: Jagdsequenz verstehen, Anzeigen statt Hetzen, Umorientierung, Jagdersatz, Management.' },
   { id: 'nase', n: 'Nasenarbeit & Suchen', e: '👃', d: 'Futtersuche, Kartonsuche, Fährte, Gegenstand, Personensuche, Zielgeruch – die Superkraft deines Hundes nutzen.' },
   { id: 'spiel', n: 'Spiel & Tricks', e: '🎾', d: 'Zerrspiel mit Regeln, Bringen, Denkspiele, rückenschonende Tricks und Fitness, Shaping.' },
-  { id: 'problem', n: 'Problemverhalten', e: '🧩', d: 'Bellen, Anspringen, Ressourcen, Klauen, Buddeln, Leinenpöbeln, Kot fressen, Knurren verstehen.' },
+  { id: 'problem', n: 'Problemverhalten', e: '🧩', d: 'Bellen, Anspringen, Ressourcen, Klauen, Buddeln, Leinenpöbeln, Kot fressen, Stubenreinheit und Markieren, Knurren verstehen.' },
   { id: 'mensch', n: 'Dein Verhalten', e: '🧑', d: 'Timing, Belohnungen, Körpersprache, Signale, Leinenhandling, Hundesprache lesen, eigene Ruhe, Familienregeln.' },
 ];
 
@@ -92,7 +92,7 @@ HUND.dd = [
     do: ['Decke mitnehmen, Platz in einer ruhigen Ecke', 'Kurz bleiben und gehen, solange es gut ist', 'Maulkorb vorher üben, falls vorgeschrieben', 'Asphalt-Temperatur prüfen (Handrücken-Test, 7 Sekunden)', 'Rolltreppen meiden – Hund tragen'],
     dont: ['Erster Café-Besuch zur Stoßzeit', 'Hund im Durchgang liegen lassen', 'Überforderung ignorieren (Hecheln, Futterverweigerung, Unruhe)'] },
   { id: 'ruecken', n: 'Rücken & Gesundheit (Dackel)', e: '🦴',
-    do: ['Normalgewicht halten', 'Täglich mindestens 30 Minuten abwechslungsreiche Bewegung (in Studien mit geringerem Risiko verbunden)', 'Muskulatur aufbauen: Fitness-Übungen, Bergauf gehen, Schwimmen (wenn er mag)', 'Kastration mit dem Tierarzt abwägen – frühe Kastration war mit höherem Bandscheiben-Risiko verbunden', 'Richtig hochheben: Brust und Po stützen, waagerecht', 'Rampe für Sofa, Bett und Auto', 'Warnzeichen kennen: Rundrücken, Zittern, Schreien beim Hochheben, Bewegungsunlust, Wackeln der Hinterbeine'],
+    do: ['Normalgewicht halten', 'Täglich mindestens 30 Minuten abwechslungsreiche Bewegung (in Studien mit geringerem Risiko verbunden)', 'Muskulatur aufbauen: Fitness-Übungen, Bergauf gehen, Schwimmen (wenn er mag)', 'Kastration mit dem Tierarzt abwägen – frühe Kastration war mit höherem Bandscheiben-Risiko verbunden', 'Richtig hochheben: Brust und Po stützen, waagerecht', 'Rampe für Sofa, Bett und Auto', 'Warnzeichen kennen: Rundrücken, Zittern, Schreien beim Hochheben, Bewegungsunlust, Wackeln der Hinterbeine', 'Hundebox als Lieblingsplatz aufbauen – falls nach einem Vorfall wochenlang Boxenruhe nötig ist'],
     dont: ['Hohe Sprünge mit hartem Aufprall (Kofferraum, Bett, Mauern)', 'Männchen machen, auf Hinterbeinen stehen', 'Hochspringen nach Spielzeug', 'Lähmungserscheinungen abwarten – das ist ein Notfall, sofort in die Tierklinik', 'Am Halsband ziehen (Halswirbelsäule)', 'Den Hund aus Angst vor dem Rücken in Watte packen – zu wenig Bewegung erhöht das Risiko'] },
   { id: 'wetter', n: 'Hitze, Kälte, Silvester', e: '🌡️',
     do: ['Hitze: Gassi früh morgens und spät abends, Schatten, Wasser', 'Kälte: Kurzhaarige, bodennahe Hunde frieren schnell – ggf. Mantel', 'Streusalz von den Pfoten waschen', 'Silvester: Rückzugsort, Rollläden zu, Leine doppelt sichern', 'Bei starker Geräuschangst frühzeitig mit dem Tierarzt sprechen'],
@@ -189,17 +189,70 @@ HUND.challenges = [
   { id: 'm10', c: 'mensch', l: 2, n: 'Wochenplanung', t: 'Lege 2–3 Schwerpunkte für die nächste Woche fest.' },
 ];
 
-/* ── Lernpfad (empfohlene Reihenfolge für deinen Dackel-Bracke-Mix) ── */
+/* ── Lernpfad (empfohlene Reihenfolge für deinen Dackel-Bracke-Mix) ──
+   Jede Übung der App steht genau einmal im Pfad – als Kern einer Phase (ex), als Option einer Phase (opt) oder in einer Dauerthemen-Gruppe (tracks).
+   ex  = Kernübungen, in Aufbau-Reihenfolge. Nur sie zählen für den Phasenfortschritt (70 % „sitzt“) und für die Tagesempfehlung.
+   opt = passende Ergänzungen: sinnvoll in dieser Phase, aber kein Muss (Ausrüstung, Neigung, Lebenssituation). */
 HUND.path = [
-  { n: 'Phase 1 · Fundament & Management', w: 'Woche 1–2', d: 'Werkzeuge aufbauen, Management einrichten, Ruhe als Basis. Hier entscheidet sich, wie leicht alles Weitere wird.',
-    ex: ['g-marker', 'g-name', 'g-touch', 'le-schlepp', 'ha-geschirr', 'ru-decke', 'ru-schlaf', 'ja-management', 'na-such', 'me-belohnung', 'me-familie'] },
-  { n: 'Phase 2 · Alltagsbasis', w: 'Woche 3–6', d: 'Leine, Rückruf und Alleinbleiben systematisch aufbauen. Dazu Verzicht, Tauschen und Pflege.',
-    ex: ['le-position', 'le-stopgo', 'le-schnueffel', 'rk-pfiff', 'rk-hier', 'rk-umorient', 'rk-griff', 'g-lassen', 'g-tausch', 'al-check', 'al-folgen', 'al-aufbau', 'ha-koerper', 'ha-tragen', 'im-tuer'] },
-  { n: 'Phase 3 · Jagd & Begegnungen', w: 'Woche 7–12', d: 'Antijagdtraining mit Anzeigen, Umorientierung und Jagdersatz. Begegnungen mit Abstand und Bogen.',
-    ex: ['ja-sequenz', 'ja-anzeigen', 'ja-futterbeutel', 'ja-spur', 'ja-reizangel', 'rk-checkin', 'rk-stopp', 'im-spielzeug', 'so-lat', 'so-bogen', 'so-uturn', 'na-spur'] },
+  { n: 'Phase 1 · Fundament & Management', w: 'Woche 1–2', d: 'Werkzeuge aufbauen (Marker, Name, Touch, Sitz, Platz), Management einrichten, Ruhe als Basis. Hier entscheidet sich, wie leicht alles Weitere wird.',
+    ex: ['g-marker', 'g-name', 'g-touch', 'g-sitz', 'g-platz', 'ha-geschirr', 'le-schlepp', 'ru-decke', 'ru-schlaf', 'ja-management', 'na-such', 'me-belohnung', 'me-familie'],
+    opt: ['ru-capturing', 'na-gassi', 'sp-denk'] },
+  { n: 'Phase 2 · Alltagsbasis', w: 'Woche 3–6', d: 'Leine, Rückruf und Alleinbleiben systematisch aufbauen. Dazu Bleib, Verzicht, Tauschen und Pflege.',
+    ex: ['le-position', 'le-stopgo', 'g-bleib', 'le-schnueffel', 'rk-pfiff', 'rk-hier', 'rk-umorient', 'rk-griff', 'g-lassen', 'g-tausch', 'al-check', 'al-folgen', 'al-aufbau', 'ha-koerper', 'ha-tragen', 'im-tuer'],
+    opt: ['le-richtung', 'rk-spiele', 'al-kauen', 'al-rituale', 'ru-wort', 'ru-protokoll', 'ru-runter', 'ru-box', 'im-napf', 'ha-zaehne', 'ha-pflege', 'ha-krallen', 'um-geraeusche', 'um-untergrund', 'um-neues', 'na-boxen', 'so-besuch'] },
+  { n: 'Phase 3 · Jagd & Begegnungen', w: 'Woche 7–12', d: 'Antijagdtraining mit Anzeigen, Umorientierung und Jagdersatz. Begegnungen mit Abstand und Bogen – auch wenn ein Hund frei auf euch zukommt.',
+    ex: ['ja-sequenz', 'ja-anzeigen', 'ja-futterbeutel', 'ja-spur', 'ja-reizangel', 'rk-checkin', 'rk-stopp', 'im-spielzeug', 'so-lat', 'so-bogen', 'so-uturn', 'so-freilauf', 'na-spur'],
+    opt: ['ja-weiter', 'so-menschen', 'so-kontakt', 'so-parallel', 'so-hundespiel', 'im-frust', 'im-wechsel', 'na-gegenstand'] },
   { n: 'Phase 4 · Generalisieren & Feinschliff', w: 'ab Woche 13', d: 'Alles an neuen Orten festigen, Ruhe draußen, Pflege und Kooperation, anspruchsvolle Nasenarbeit.',
-    ex: ['ru-draussen', 'um-auto', 'um-stadt', 'ha-kinn', 'ha-maulkorb', 'ha-tierarzt', 'ja-umorient', 'na-person', 'sp-fitness', 'le-ablenkung', 'so-bewegung'] },
+    ex: ['ru-draussen', 'um-auto', 'um-stadt', 'ha-kinn', 'ha-maulkorb', 'ha-tierarzt', 'ja-umorient', 'na-person', 'sp-fitness', 'le-ablenkung', 'so-bewegung'],
+    opt: ['le-modi', 'na-zielgeruch', 'um-oepnv', 'um-silvester', 'ha-medizin'] },
 ];
+
+/* ── Dauerthemen: laufen neben den Phasen und haben keine feste Reihenfolge ── */
+HUND.tracks = [
+  { id: 'mensch', n: 'Du als Trainer', e: '🧑', d: 'Timing, Signale, Körpersprache, Hundesprache lesen, eigene Ruhe. Du kannst jederzeit mit einer dieser Übungen einsteigen – je früher, desto besser.',
+    ex: ['me-timing', 'me-signal', 'me-koerper', 'me-leine', 'me-lesen', 'me-ruhe', 'me-50', 'me-plan'] },
+  { id: 'problem', n: 'Bei Bedarf: Problemverhalten', e: '🧩', d: 'Kein Pflichtprogramm: Greif zur passenden Übung, wenn das Verhalten auftritt. Voraussetzungen stehen in der jeweiligen Übung. Bei Aggression, Panik oder Beißvorfällen immer Fachleute hinzuziehen.',
+    ex: ['pr-alarm', 'pr-fordern', 'pr-anspringen', 'pr-ressourcen', 'pr-klauen', 'pr-buddeln', 'pr-reaktiv', 'pr-kot', 'pr-betteln', 'pr-knurren', 'pr-zerstoeren', 'pr-stuben'] },
+  { id: 'extras', n: 'Extras: Spiel & Tricks', e: '🎾', d: 'Beziehung, Beschäftigung und Spaß. Rückenschonend gewählt – ideal für Regentage und als Belohnung für gutes Training.',
+    ex: ['sp-zerr', 'sp-apport', 'sp-pfote', 'sp-dreh', 'sp-rueckwaerts', 'sp-verbeugung', 'sp-shaping'] },
+];
+
+/* ── Voraussetzungen: Übung → Übungen, auf denen sie direkt aufbaut ──
+   Nur echte Abhängigkeiten (steht so in der Anleitung oder ist technisch nötig). Die App zeigt sie in der Übung an und
+   schlägt eine Übung im Tagesplan erst vor, wenn die Voraussetzungen „sitzen“. Starten kann man trotzdem jederzeit. */
+HUND.pre = {
+  // Fundament
+  'g-name': ['g-marker'], 'g-touch': ['g-marker'], 'g-sitz': ['g-marker'], 'g-platz': ['g-sitz'], 'g-bleib': ['g-sitz', 'g-platz'], 'g-lassen': ['g-marker'],
+  // Leine
+  'le-schlepp': ['ha-geschirr'], 'le-position': ['g-marker', 'ha-geschirr'], 'le-stopgo': ['le-position'], 'le-richtung': ['g-marker'],
+  'le-schnueffel': ['le-stopgo'], 'le-modi': ['le-stopgo'], 'le-ablenkung': ['le-stopgo', 'g-touch'],
+  // Rückruf
+  'rk-pfiff': ['le-schlepp'], 'rk-spiele': ['le-schlepp'], 'rk-hier': ['g-name', 'le-schlepp'], 'rk-umorient': ['g-marker'], 'rk-checkin': ['g-name', 'le-schlepp'],
+  'rk-griff': ['ha-geschirr'], 'rk-stopp': ['g-platz', 'le-schlepp'],
+  // Alleinbleiben, Ruhe, Impulskontrolle
+  'al-folgen': ['ru-decke'], 'al-kauen': ['ru-decke'], 'al-aufbau': ['al-check', 'al-folgen'],
+  'ru-capturing': ['g-marker'], 'ru-protokoll': ['ru-decke'], 'ru-draussen': ['ru-decke'],
+  'im-tuer': ['g-bleib'], 'im-spielzeug': ['g-bleib'], 'im-wechsel': ['g-sitz', 'g-platz'],
+  // Pflege & Handling
+  'ha-kinn': ['g-marker'], 'ha-krallen': ['ha-koerper'], 'ha-tierarzt': ['ha-koerper'],
+  // Begegnungen, Umwelt
+  'so-lat': ['g-marker'], 'so-kontakt': ['so-bogen'], 'so-parallel': ['so-bogen', 'so-lat'], 'so-menschen': ['so-lat'], 'so-bewegung': ['so-lat'],
+  'so-hundespiel': ['so-kontakt'], 'so-besuch': ['ru-decke'], 'so-freilauf': ['so-bogen', 'so-uturn'],
+  'um-oepnv': ['ru-decke'], 'um-stadt': ['ru-decke'], 'um-silvester': ['um-geraeusche'], 'um-neues': ['g-marker'],
+  // Jagd
+  'ja-management': ['le-schlepp'], 'ja-anzeigen': ['g-marker', 'le-schlepp'], 'ja-futterbeutel': ['g-marker'], 'ja-spur': ['ja-anzeigen'],
+  'ja-reizangel': ['g-sitz', 'g-tausch'], 'ja-weiter': ['g-marker'], 'ja-umorient': ['rk-umorient', 'rk-hier'],
+  // Nase
+  'na-boxen': ['na-such'], 'na-spur': ['na-such'], 'na-gegenstand': ['na-such'], 'na-person': ['na-such'], 'na-zielgeruch': ['na-such'],
+  // Spiel & Tricks
+  'sp-pfote': ['g-marker'], 'sp-dreh': ['g-marker'], 'sp-rueckwaerts': ['g-marker'], 'sp-verbeugung': ['g-platz'], 'sp-shaping': ['g-marker'], 'sp-fitness': ['g-sitz'],
+  // Problemverhalten
+  'pr-anspringen': ['g-sitz'], 'pr-ressourcen': ['g-tausch'], 'pr-klauen': ['g-lassen', 'g-tausch'], 'pr-reaktiv': ['so-lat', 'so-bogen'],
+  'pr-kot': ['g-lassen', 'rk-umorient'], 'pr-betteln': ['ru-decke'],
+  // Familie
+  'fa-zonen': ['ru-decke'], 'fa-pflege': ['ru-decke'], 'fa-kinderwagen': ['le-stopgo'], 'fa-krabbel': ['g-tausch', 'ru-decke'],
+};
 
 /* ── Signal-Lexikon (Vorschlag) ── */
 HUND.lexDefault = [

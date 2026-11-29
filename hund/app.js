@@ -169,6 +169,23 @@ function currentPhase() {
   }
   return -1;
 }
+/* ── Lernpfad: Einordnung & Voraussetzungen (Daten: HUND.path, HUND.tracks, HUND.pre) ── */
+const preOf = id => (H.pre && H.pre[id]) || [];
+const preOpen = e => preOf(e.id).map(p => EX[p]).filter(p => p && !isDone(p)); // Voraussetzungen, die noch nicht „sitzen“
+const isReady = e => !preOpen(e).length;
+const nextOf = id => H.ex.filter(e => preOf(e.id).includes(id)); // Übungen, die auf dieser aufbauen
+const PLACE = (() => { // Übung → Platz im Lernpfad
+  const m = {};
+  H.path.forEach(p => { p.ex.forEach(id => { m[id] = { kind: 'core', n: p.n }; }); (p.opt || []).forEach(id => { m[id] = { kind: 'opt', n: p.n }; }); });
+  (H.tracks || []).forEach(t => t.ex.forEach(id => { m[id] = { kind: 'track', n: t.n }; }));
+  return m;
+})();
+const placeText = id => { const p = PLACE[id]; return !p ? '' : p.kind === 'core' ? `${p.n} · Kern` : p.kind === 'opt' ? `${p.n} · optional` : `Dauerthema: ${p.n}`; };
+function preHint(e, always) { // Hinweis in Listen, wenn die Grundlage fehlt (in Phasen nur, wenn schon gestartet wurde)
+  const o = preOpen(e);
+  if (!o.length || isDone(e) || (!always && sk(e.id).status === 'neu')) return '';
+  return ` · 🔗 erst: ${esc(o[0].n)}${o.length > 1 ? ` +${o.length - 1}` : ''}`;
+}
 const walkDur = w => Math.max(0, (w.e || Date.now()) - w.s);
 const WCNT = [
   { k: 'rk_ok', e: '📣', n: 'Rückruf geklappt', cls: 'ok' },
@@ -337,8 +354,9 @@ function recommend(n = 3) {
   const path = [...(pi >= 0 ? H.path[pi].ex : []), ...fam].map(id => EX[id]).filter(e => e && sk(e.id).status === 'neu');
   const out = [];
   for (const e of prog) { if (out.length >= 2) break; out.push(e); }
-  for (const e of path) { if (out.length >= n) break; if (!out.includes(e)) out.push(e); }
+  for (const e of path.filter(isReady)) { if (out.length >= n) break; if (!out.includes(e)) out.push(e); } // nur, wenn die Grundlage sitzt
   for (const e of prog) { if (out.length >= n) break; if (!out.includes(e)) out.push(e); }
+  for (const e of path) { if (out.length >= n) break; if (!out.includes(e)) out.push(e); } // Notlösung, wenn sonst nichts übrig ist
   return out;
 }
 function stageAdvice(id) {
@@ -511,7 +529,7 @@ function walkPick(exclude) {
   const prog = H.ex.filter(e => ok(e) && sk(e.id).status === 'arbeit');
   if (prog.length) return prog[hash(todayKey()) % prog.length].id;
   const pi = currentPhase(), path = pi >= 0 ? H.path[pi].ex.map(id => EX[id]).filter(e => ok(e) && sk(e.id).status !== 'sitzt' && sk(e.id).status !== 'gen') : [];
-  return (path[0] || EX['g-name']).id;
+  return (path.find(isReady) || path[0] || EX['g-name']).id;
 }
 function dayEx(k) { const x = dayRec(k).ex; return x && Array.isArray(x.tag) ? { tag: x.tag.filter(id => EX[id]), gassi: (x.gassi || []).filter(id => EX[id]) } : null; }
 function ensureDayPlan(k) { // Fokus-Übungen einmal pro Tag festlegen – stabil und auf allen Handys gleich
@@ -863,6 +881,11 @@ function quizOfDay() {
 }
 
 /* ── TRAINING ── */
+const pathOpen = {}; // aufgeklappte Bereiche im Lernpfad (nur in dieser Sitzung)
+function pathFold(key, title, sub, list) { // aufklappbarer Block unter den Kernübungen einer Phase
+  const open = !!pathOpen[key];
+  return `<div class="pfold ${open ? 'open' : ''}"><button class="pfh" data-act="pathToggle" data-key="${key}"><b>${esc(title)}</b><small>${esc(sub)}</small><i class="chev">›</i></button>${open ? `<div class="list">${list.map(e => exRow(e, preHint(e, true))).join('')}</div>` : ''}</div>`;
+}
 function viewTraining() {
   const seg = S.ui.tseg || 'cats';
   let h = `<div class="search"><input type="search" placeholder="Übung suchen … (z. B. Rückruf, Krallen)" data-search="ex" value="${esc(nav.q)}" autocomplete="off"></div>
@@ -875,15 +898,23 @@ function viewTraining() {
     }).join('')}</div>`;
   } else if (seg === 'path') {
     const cur = currentPhase();
-    h += `<p class="small muted intro">Empfohlene Reihenfolge für einen 1,5-jährigen Dackel-Bracke-Mix. Eine Phase gilt als geschafft, wenn 70 % ihrer Übungen „sitzen“. Du kannst jederzeit auch andere Übungen machen.</p>`;
+    h += `<p class="small muted intro">Empfohlene Reihenfolge für einen 1,5-jährigen Dackel-Bracke-Mix. Die <b>Kernübungen</b> jeder Phase bauen aufeinander auf – eine Phase gilt als geschafft, wenn 70 % davon „sitzen“. <b>Optionales</b> passt zur Phase, ist aber kein Muss. Dauerthemen findest du unter den Phasen. Du kannst jederzeit auch andere Übungen machen.</p>`;
     H.path.forEach((ph, i) => {
       if (ph.fam && !famOn(ph.fam)) return;
       const list = ph.ex.map(id => EX[id]).filter(Boolean), ok = list.filter(isDone).length;
+      const opt = (ph.opt || []).map(id => EX[id]).filter(Boolean);
       const state = ph.fam ? (ok / list.length >= 0.7 ? 'done' : 'cur') : cur === -1 || i < cur ? 'done' : i === cur ? 'cur' : 'next';
       h += `<div class="card phase ${state}"><div class="ph-h"><span class="ph-n">${state === 'done' ? '✓' : i + 1}</span><div><b>${esc(ph.n)}</b><small>${esc(ph.w)} · ${ok}/${list.length} sitzen</small></div></div>
         <p class="small muted">${esc(ph.d)}</p>${bar(list.reduce((a, e) => a + exProg(e), 0) / list.length)}
-        <div class="list">${list.map(e => exRow(e)).join('')}</div></div>`;
+        <div class="list">${list.map(e => exRow(e, preHint(e))).join('')}</div>
+        ${opt.length ? pathFold('o' + i, 'Optional in dieser Phase', `${opt.filter(isDone).length}/${opt.length} sitzen`, opt) : ''}</div>`;
     });
+    h += `<div class="section-t">Dauerthemen <span class="cnt">ohne feste Reihenfolge</span></div>`;
+    for (const t of H.tracks) {
+      const l = t.ex.map(id => EX[id]).filter(Boolean), ok = l.filter(isDone).length, open = !!pathOpen['t' + t.id];
+      h += `<div class="card phase track ${open ? 'open' : ''}"><button class="ph-h tr-h" data-act="pathToggle" data-key="t${t.id}"><span class="ph-n">${t.e}</span><div><b>${esc(t.n)}</b><small>${l.length} Übungen · ${ok} sitzen</small></div><i class="chev">›</i></button>
+        ${open ? `<p class="small muted">${esc(t.d)}</p><div class="list">${l.map(e => exRow(e, preHint(e, true))).join('')}</div>` : ''}</div>`;
+    }
   } else if (seg === 'fav') {
     const fav = H.ex.filter(e => sk(e.id).fav);
     const prog = H.ex.filter(e => sk(e.id).status === 'arbeit' && !sk(e.id).fav);
@@ -932,11 +963,17 @@ function viewEx(e) {
   let h = `<div class="card pad exhead">
     <div class="exmeta">${lvlDots(e.l)} <span>${['', 'Basis', 'Aufbau', 'Profi'][e.l]}</span><span>⏱ ${esc(e.d)}</span>${e.w && !/Gassi/.test(e.d) ? '<span>🦮 Gassi</span>' : ''}<button class="fav ${k.fav ? 'on' : ''}" data-act="exFav" aria-label="Merken">${ICON.star}</button></div>
     <p class="goal">${esc(e.g)}</p>
+    ${PLACE[e.id] ? `<p class="placeline">🧭 ${esc(placeText(e.id))}</p>` : ''}
     <div class="seg st4">${Object.entries(STATUS).map(([v, n]) => `<button class="${k.status === v ? 'on' : ''}" data-act="exStatus" data-v="${v}">${n}</button>`).join('')}</div>
     <div class="exbtns"><button class="btn primary" data-act="startTrainer" data-id="${e.id}">▶ Training starten</button><button class="btn soft" data-act="startTrainer" data-id="${e.id}" data-manual="1">Nachtragen</button></div></div>`;
   if (adv === 'up') h += `<div class="card advice up"><span>🚀</span><div><b>Bereit für Stufe ${k.stage + 2}!</b><small>Die letzten zwei Einheiten lagen bei mindestens 80 %.</small></div><button class="btn primary sm" data-act="exStage" data-i="${k.stage + 1}">Hoch</button></div>`;
   if (adv === 'sitzt') h += `<div class="card advice up"><span>✅</span><div><b>Letzte Stufe gemeistert!</b><small>Markiere die Übung als „sitzt“ – und übe sie dann an vielen Orten (Generalisierung).</small></div><button class="btn primary sm" data-act="exStatus" data-v="sitzt">Sitzt</button></div>`;
   if (adv === 'down') h += `<div class="card advice down"><span>🪜</span><div><b>Mach es etwas leichter</b><small>Unter 50 % Erfolg: mehr Abstand, weniger Ablenkung, bessere Belohnung oder eine Stufe zurück.</small></div>${k.stage > 0 ? `<button class="btn soft sm" data-act="exStage" data-i="${k.stage - 1}">Zurück</button>` : ''}</div>`;
+  const pre = preOf(e.id).map(id => EX[id]).filter(Boolean), pOpen = preOpen(e);
+  if (pre.length) {
+    h += `<div class="section-t">Baut auf</div><div class="card list prereq">${pre.map(p => exRow(p)).join('')}</div>`;
+    if (pOpen.length && !isDone(e)) h += `<p class="small muted crit prereqhint">💡 Übe zuerst „${esc(pOpen.map(p => p.n).join('“ und „'))}“ – danach klappt diese Übung leichter. Starten kannst du trotzdem jederzeit.</p>`;
+  }
   if (e.m && e.m.length) h += `<div class="section-t">Material</div><div class="tags">${e.m.map(x => `<span>${esc(x)}</span>`).join('')}</div>`;
   h += `<div class="section-t">Anleitung</div><div class="card pad steps"><ol>${e.s.map(x => `<li>${inl(x)}</li>`).join('')}</ol></div>`;
   h += `<div class="section-t">Stufen <span class="cnt">antippen zum Wechseln</span></div><div class="card list stages">${e.st.map((x, i) => `<button class="stg ${i === k.stage ? 'cur' : ''} ${i < k.stage || isDone(e) ? 'past' : ''}" data-act="exStage" data-i="${i}"><span class="sn">${i < k.stage || isDone(e) ? '✓' : i + 1}</span><span>${esc(x)}</span></button>`).join('')}</div>
@@ -944,6 +981,8 @@ function viewEx(e) {
   if (e.f && e.f.length) h += `<div class="section-t">Häufige Fehler</div><div class="card pad lst bad"><ul>${e.f.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
   if (e.t && e.t.length) h += `<div class="section-t">Tipps</div><div class="card pad lst tipl"><ul>${e.t.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
   if (e.r) h += `<div class="callout breed">🐕 <b>Dackel × Bracke:</b> ${esc(e.r)}</div>`;
+  const nx = nextOf(e.id);
+  if (nx.length) h += `<div class="section-t">Führt weiter zu</div><div class="card list nextlist">${nx.slice(0, 6).map(x => exRow(x)).join('')}</div>`;
   // Kommentare
   const coms = commentsOf('ex', e.id);
   h += `<div class="section-t">Kommentare <button data-act="comAdd" data-t="ex" data-id="${e.id}">＋ Kommentar</button></div>`;
@@ -1389,6 +1428,7 @@ const ACT = {
     render(); window.scrollTo(0, 0); if (nav.page === 'review') celebrate();
   },
   tseg: el => { S.ui.tseg = el.dataset.seg; save(true); render(); },
+  pathToggle: el => { const k = el.dataset.key; pathOpen[k] = !pathOpen[k]; render(); },
   chToggle: el => toggleCh(el.dataset.id),
   chReroll: el => { const t = todayKey(), d = dayRec(t), rr = { ...(d.rr || {}) }; rr[el.dataset.slot] = (rr[el.dataset.slot] || 0) + 1; setDay(t, { rr }); save(); render(); },
   planCheck: el => { togglePlan(el.dataset.key); render(); },

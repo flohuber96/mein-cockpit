@@ -222,7 +222,7 @@ HUND.tags = ['lief gut', 'schwierig', 'Fortschritt', 'Rückschritt', 'Stress', '
 
 /* ── Neue Wissensartikel ── */
 HUND.wissen = HUND.wissen.concat([
-{ id: 'w-methoden', g: 'lernen', e: '🔬', n: 'Methoden-Check: Was wirkt nachweislich?', min: 6, sum: 'Welche Methoden dieser App durch Studien gestützt sind, welche bewährte Praxis sind – und was widerlegt ist.',
+{ id: 'w-evidenz', g: 'lernen', e: '🔬', n: 'Methoden-Check: Was wirkt nachweislich?', min: 6, sum: 'Welche Methoden dieser App durch Studien gestützt sind, welche bewährte Praxis sind – und was widerlegt ist.',
   b: ['Alle Übungen dieser App folgen belohnungsbasiertem, gewaltfreiem Training. Nicht alles ist gleich gut erforscht. Hier die ehrliche Einordnung.',
   '## Gut belegt durch Studien',
   '- **Belohnungsbasiertes Training wirkt und ist stressärmer:** Aversive Methoden gingen mit mehr Stresssignalen und höheren Stresshormonwerten einher (Vieira de Castro et al., 2020). Bei Rückrufproblemen war Belohnungstraining dem Elektrohalsband überlegen (China, Mills & Cooper, 2020). Übersichtsarbeiten verbinden aversive Methoden mit mehr Angst und Aggression (Ziv, 2017).',
