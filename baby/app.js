@@ -191,8 +191,8 @@ function confirmSheet(text, okLabel, onOk) {
 // Nur noch Fläschchen: ein Eintrag ist eine Mahlzeit (Schalter „Fläschchen“) und/oder eine Windel.
 // Erfasst wird nur die Uhrzeit (kein Timer, keine Dauer).
 function newDraft(day) {
-  const main = !day, s = main ? nextSide() : null;
-  return { id: null, day: day || dkey(new Date()), von: '', vonSet: !main, feed: true, side: s ? [s] : [], ml: 0,
+  const main = !day;
+  return { id: null, day: day || dkey(new Date()), von: '', vonSet: !main, feed: true, side: [], ml: 0,
     how: null, pu: null, wa: null, st: null, poo: false, pee: false, note: '', mix: false, e: null, old: [], pristine: main };
 }
 let F = newDraft(), E = null;
@@ -203,7 +203,7 @@ const entryHow = x => x.how || (x.st ? 'auto' : x.pu ? 'hand' : 'auto');
 // Vorgewählt ist die zuletzt genutzte Zubereitung (beim ersten Mal der Automat)
 const lastHow = () => { const x = lastWhere(e => isFeed(e) && e.how); return x ? x.how : S.settings.how; };
 // Rezept des Eintrags (ohne eigene Werte = Standard aus den Einstellungen)
-const rec = f => ({ how: f.how ?? lastHow(), st: f.st ?? S.settings.stufe, pu: f.pu ?? S.settings.scoops, wa: f.wa ?? S.settings.water });
+const rec = f => ({ how: f.how ?? 'auto', st: f.st ?? S.settings.stufe, pu: f.pu ?? S.settings.scoops, wa: f.wa ?? S.settings.water });
 const recChanged = f => f.st != null || f.pu != null || f.wa != null;
 const recText = r => r.how === 'hand' ? `${num(r.pu)} Löffel · ${r.wa} ml` : `Stufe ${num(r.st)} · ${r.wa} ml`;
 
@@ -227,29 +227,16 @@ const miniStep = (lbl, k, v, unit, step) => `<div class="mini"><span>${lbl}</spa
 function formHTML(f, fid) {
   const main = fid === 'main';
   const von = main && !f.vonSet ? hm(Date.now()) : f.von;
-  const sug = nextSide(), r = rec(f), ml = f.ml || '';
-  const sideBtn = sd => `<button type="button" class="sd ${f.side.includes(sd) ? 'on' : ''} ${sug === sd && !f.side.length ? 'sug' : ''}" data-act="side" data-s="${sd}" aria-pressed="${f.side.includes(sd)}" aria-label="${sd === 'L' ? 'links' : 'rechts'}">${sd}</button>`;
+  const r = rec(f), ml = f.ml || '';
   return `<div class="form ${main ? 'card' : ''}" data-fid="${fid}">
     <div class="form-h">${main ? '<b>Neuer Eintrag</b>' : `<input class="dpick" type="date" data-in="day" value="${f.day}" aria-label="Datum">`}
       <label class="tpill ${main && !f.vonSet ? 'live' : ''}"><input type="time" data-in="von" value="${von}" aria-label="Uhrzeit"><button type="button" data-act="vonNow">jetzt</button></label>
     </div>
-    <div class="frow">
-      <button type="button" class="feedtg ${f.feed ? 'on' : ''}" data-act="feedTg" aria-pressed="${f.feed}"><span class="e">🍼</span>Fläschchen<i class="ck"></i></button>
-      ${f.feed ? `<div class="sides"><small>Seite</small>${sideBtn('L')}${sideBtn('R')}</div>` : ''}
-    </div>
-    ${f.feed ? `<div class="recipe ${f.mix ? 'open' : ''}">
-      <button type="button" class="rc-head" data-act="mixTg" aria-expanded="${f.mix}"><span class="lbl">Rezept</span><b>${r.how === 'hand' ? '✋ Per Hand' : '🤖 Automat'}</b><span class="rc-sub">${recText(r)}</span><span class="rc-edit">${f.mix ? 'Fertig' : 'Anpassen'}</span></button>
-      ${f.mix ? `<div class="rc-body">
-        <div class="seg rc-how"><button type="button" data-act="howSet" data-v="auto" class="${r.how !== 'hand' ? 'on' : ''}">🤖 Milchautomat</button><button type="button" data-act="howSet" data-v="hand" class="${r.how === 'hand' ? 'on' : ''}">✋ Per Hand</button></div>
-        ${r.how === 'hand' ? miniStep('Löffel', 'pu', num(r.pu), '', 1) : miniStep('Stufe', 'st', num(r.st), '', 1)}${miniStep('Wasser ml', 'wa', r.wa, '', 10)}
-        ${recChanged(f) ? '<button type="button" class="rc-reset" data-act="mixReset">↺ Standard</button>' : ''}</div>` : ''}
-    </div>
-    ${mixHint(f)}
-    <div class="amt"><span class="lbl">Getrunken</span>
+    <div class="amt">
+      ${r.how === 'hand' ? miniStep('Löffel', 'pu', num(r.pu), '', 1) : miniStep('Stufe', 'st', num(r.st), '', 1)}
       <div class="stepper"><button type="button" data-act="mlStep" data-n="-10" aria-label="10 ml weniger">−</button><label><input type="number" inputmode="numeric" min="0" max="999" placeholder="0" data-in="ml" value="${ml}"><span>ml</span></label><button type="button" data-act="mlStep" data-n="10" aria-label="10 ml mehr">+</button></div>
-      <button type="button" class="chip all ${f.ml && f.ml === r.wa ? 'on' : ''}" data-act="mlAll">Ganze Flasche</button>
     </div>
-    <div class="chiprow">${[30, 50, 60, 70, 80, 90, 100, 120, 150].map(n => `<button type="button" class="chip ${f.ml === n ? 'on' : ''}" data-act="mlSet" data-n="${n}">${n}</button>`).join('')}</div>` : ''}
+    <div class="chiprow">${[30, 40, 50, 60, 70, 80, 90, 100, 110, 120].map(n => `<button type="button" class="chip ${f.ml === n ? 'on' : ''}" data-act="mlSet" data-n="${n}">${n}</button>`).join('')}</div>
     <div class="tgs k2">
       <button type="button" class="tg row ${f.poo ? 'on' : ''}" data-act="diaper" data-k="poo" aria-pressed="${f.poo}"><span class="e">💩</span>Groß</button>
       <button type="button" class="tg row ${f.pee ? 'on' : ''}" data-act="diaper" data-k="pee" aria-pressed="${f.pee}"><span class="e">💧</span>Klein</button>
@@ -264,7 +251,6 @@ function formHTML(f, fid) {
 function updateFormMarks(fid) {
   const fe = $(`[data-fid="${fid}"]`), f = formOf(fid); if (!fe || !f) return;
   $$('[data-act=mlSet]', fe).forEach(c => c.classList.toggle('on', +c.dataset.n === f.ml));
-  $('[data-act=mlAll]', fe)?.classList.toggle('on', !!f.ml && f.ml === rec(f).wa);
 }
 function rerenderForm(fid) {
   const el = $(`[data-fid="${fid}"]`);
@@ -279,12 +265,13 @@ function draftToEntry(f, main) {
   if (main && s > now + MIN) s -= DAY; // z. B. 23:40 eingetragen um 0:10 → gestern
   // Alte Einträge behalten ihre Art (z. B. Brust/Zusatz/Schlaf), neue Mahlzeiten sind „Flasche“
   const oldFeed = f.old.filter(k => FEED.includes(k)), other = f.old.filter(k => !FEED.includes(k));
-  const kinds = f.feed ? [...(oldFeed.length ? oldFeed : ['flasche']), ...other] : other;
+  const feeding = f.ml > 0 || oldFeed.length > 0;
+  const kinds = feeding ? [...(oldFeed.length ? oldFeed : ['flasche']), ...other] : other;
   const r = rec(f);
   return {
     id: f.id || uid(), s, e: f.e && f.e > s ? f.e : null, kinds: KINDS.map(k => k.k).filter(k => kinds.includes(k)),
-    side: f.feed ? [...f.side] : [], ml: f.feed && f.ml > 0 ? f.ml : null, poo: f.poo, pee: f.pee, note: f.note.trim(), run: false,
-    ...(f.feed ? (r.how === 'hand' ? { how: 'hand', pu: r.pu, wa: r.wa } : { how: 'auto', st: r.st, wa: r.wa }) : {}),
+    side: feeding ? [...f.side] : [], ml: f.ml > 0 ? f.ml : null, poo: f.poo, pee: f.pee, note: f.note.trim(), run: false,
+    ...(feeding ? (r.how === 'hand' ? { how: 'hand', pu: r.pu, wa: r.wa } : { how: 'auto', st: r.st, wa: r.wa }) : {}),
   };
 }
 const hasContent = x => x.kinds.length || x.poo || x.pee || x.ml || x.note;

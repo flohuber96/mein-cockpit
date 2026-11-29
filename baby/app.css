@@ -390,3 +390,10 @@ body.locked .toast.show{transform:translate(-50%,0)}
 .rc-how button{font-size:13.5px;padding:8px 4px}
 .rc-how button.on{background:var(--acc);color:var(--on-acc)}
 .lk small.mix.std{color:var(--t2);font-weight:600}
+
+/* Vereinfachtes Formular: kleines Stufe-Feld + ml-Stepper */
+.amt{grid-template-columns:auto 1fr}
+.amt .mini{background:var(--card2);min-height:46px;border-radius:13px;flex-wrap:nowrap;padding:0 2px;gap:0}
+.amt .mini span{font-size:10px;width:auto;margin:0 2px 0 6px}
+.amt .mini b{min-width:22px;font-size:17px;text-align:center}
+.amt .mini button{width:28px;height:40px}
