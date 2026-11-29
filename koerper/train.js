@@ -28,9 +28,10 @@ function tStart() {
   return `
     ${S.active ? `<button class="btn primary" data-act="wOpen" style="margin-bottom:10px">▶ Laufendes Workout fortsetzen</button>` : ''}
     ${plan ? `<div class="section-t" style="margin-top:6px">Für dich</div><div class="card list">${row(plan)}</div>` : `<div class="card pad" style="margin-bottom:4px"><div class="row"><span style="font-size:28px">🎯</span><span style="flex:1"><b>Persönlicher Kraft-Plan</b><br><span class="small muted">Mach den Körper-Check – dann stellt die App dir ein Programm zusammen.</span></span></div><button class="btn soft sm" data-act="goCheck" style="margin-top:10px;width:100%">Zum Check</button></div>`}
+    <button class="gencta" data-act="sgOpen"><span class="gx">✨</span><span class="bd"><b>Workout zusammenstellen</b><small>Länge und Bereiche wählen – die App stellt es nach Rangliste, Favoriten und Ausrüstung zusammen.</small></span><span class="go">›</span></button>
     <div class="section-t">Vorlagen</div><div class="card list">${X.TEMPLATES.map(row).join('')}</div>
-    <div class="section-t">Eigene Vorlagen<button data-act="tbNew">＋ Neu</button></div>
-    ${S.templates.length ? `<div class="card list">${S.templates.map(row).join('')}</div>` : '<div class="card empty">Bau dir dein eigenes Programm – oder öffne eine Vorlage und passe sie an.</div>'}
+    <div class="section-t">Eigene Vorlagen<button data-act="tbNew">＋ Von Hand</button></div>
+    ${S.templates.length ? `<div class="card list">${S.templates.map(row).join('')}</div>` : '<div class="card empty">Stell dir dein eigenes Programm zusammen – automatisch mit dem Assistenten oder von Hand aus allen Übungen.<button class="btn soft sm" data-act="sgOpen" style="margin:12px auto 0">✨ Workout zusammenstellen</button></div>'}
     <div class="stack" style="margin-top:14px">
       <button class="btn soft" data-act="wFree">＋ Freies Workout starten</button>
       <button class="btn plain" data-act="sportNew">🏃 Andere Aktivität eintragen</button>
@@ -70,12 +71,51 @@ function startWorkout(t) {
   };
   if (S.active) confirmSheet('Es läuft bereits ein Workout. Verwerfen und neu starten?', 'Neu starten', begin); else begin();
 }
+/* ── Eingabe von Gewicht, Wiederholungen und Sekunden: − / ＋ links und rechts, Antippen öffnet einen Schieberegler ── */
+const FSTP = {
+  w: { unit: 'kg', step: v => v < 20 ? 1 : 2.5, sl: 0.5, smax: 60, mstep: 10, def: 20, lbl: 'Gewicht' },
+  r: { unit: 'Wdh', step: () => 1, sl: 1, smax: 30, mstep: 10, def: 10, lbl: 'Wiederholungen' },
+  t: { unit: 's', step: () => 5, sl: 5, smax: 120, mstep: 30, def: 30, lbl: 'Sekunden' }
+};
+const stpTxt = v => v == null ? '–' : String(Math.round(v * 100) / 100).replace('.', ',');
+const stpNext = (f, v, d) => {
+  const c = FSTP[f]; if (v == null) return c.def;
+  const n = d > 0 ? v + c.step(v) : v - c.step(v - 0.01);
+  return Math.max(0, Math.round(n * 100) / 100);
+};
+const stpFace = (f, v) => `${stpTxt(v)}<small>${FSTP[f].unit}</small>`;
 function setRow(e, x, xi, s, si) {
-  const f = (k, unit, mode) => `<label><input inputmode="${mode}" data-in="wSet" data-f="${k}" value="${s[k] == null ? '' : String(s[k]).replace('.', ',')}" placeholder="–"><span>${unit}</span></label>`;
+  const f = k => `<div class="stp" data-f="${k}"><button data-act="stpStep" data-d="-1" aria-label="weniger">−</button><button class="sv" data-act="stpSlide" aria-label="${FSTP[k].lbl} per Schieberegler einstellen">${stpFace(k, s[k])}</button><button data-act="stpStep" data-d="1" aria-label="mehr">＋</button></div>`;
   const two = e.tr === 'wr' || e.tr === 'wt', timed = e.tr === 't' || e.tr === 'wt';
   return `<div class="set${two ? '' : ' one'}${s.done ? ' done' : ''}" data-si="${si}"><span class="n">${si + 1}</span>
-    ${two ? f('w', 'kg', 'decimal') : ''}${timed ? f('t', 's', 'numeric') : f('r', 'Wdh', 'numeric')}
-    <button class="ck" data-act="wCheck">${s.done ? '✓' : timed ? '▶' : '✓'}</button></div>`;
+    ${two ? f('w') : ''}${timed ? f('t') : f('r')}
+    <button class="ck" data-act="wCheck">${s.done ? '✓' : timed ? '▶' : '✓'}</button>${timed && e.sides ? `<span class="sd" data-sd="${si}">${s.done ? '' : 'je Seite: erst links, dann rechts'}</span>` : ''}</div>`;
+}
+// Schieberegler-Dialog zu einem Satzwert
+let sl = null;
+function slTxt() { const c = FSTP[sl.f]; return `${stpTxt(sl.v)}<small>${c.unit}</small>`; }
+function stpSheet(xi, si, f) {
+  const a = S.active; if (!a) return;
+  const x = a.ex[xi], c = FSTP[f], s = x.sets[si], v = s[f] == null ? c.def : s[f];
+  const max = Math.max(c.smax, Math.ceil(v * 1.6 / c.mstep) * c.mstep), last = exHistory(x.x)[0];
+  sl = { xi, si, f, v, max };
+  openSheet({
+    title: `${E[x.x].n} · Satz ${si + 1}`, left: 'Schließen', onClose() { sl = null; renderWorkout(); },
+    body: `<div class="field" style="margin-bottom:6px"><label>${c.lbl}</label></div>
+      <div class="slbig"><button data-act="slStep" data-d="-1" aria-label="weniger">−</button><b id="slV">${slTxt()}</b><button data-act="slStep" data-d="1" aria-label="mehr">＋</button></div>
+      <div class="slr"><input type="range" min="0" max="${max}" step="${c.sl}" value="${v}" data-in="slRange" aria-label="${c.lbl}"></div>
+      <div class="slmarks"><span>0</span><span>${stpTxt(max / 2)}</span><span>${stpTxt(max)}</span></div>
+      ${last ? `<p class="small muted" style="text-align:center;margin:10px 0 0">Letztes Mal: ${esc(last.sets.map(z => setTxt(E[x.x], z).replace(' kg', '')).join(' · '))}</p>` : ''}
+      <button class="btn primary" data-act="closeSheet" style="margin-top:16px;width:100%">Fertig</button>`
+  });
+}
+function slSet(v) {
+  if (!sl || !S.active) return;
+  const c = FSTP[sl.f]; sl.v = Math.max(0, Math.min(sl.max, Math.round(v / c.sl) * c.sl));
+  S.active.ex[sl.xi].sets[sl.si][sl.f] = sl.v; save(true);
+  const b = $('#slV'); if (b) b.innerHTML = slTxt();
+  const r = $('.slr input'); if (r && +r.value !== sl.v) r.value = sl.v;
+  const t = $(`#full .wx[data-xi="${sl.xi}"] .set[data-si="${sl.si}"] .stp[data-f="${sl.f}"] .sv`); if (t) t.innerHTML = stpFace(sl.f, sl.v);
 }
 function renderWorkout() {
   const a = S.active; if (!a) return;
@@ -108,6 +148,36 @@ function finishSet(xi, si) {
   if (more) { const next = nx && !nx.done ? E[x.x].n + ' · Satz ' + (si + 2) : (a.ex[xi + 1] ? 'Als Nächstes: ' + E[a.ex[xi + 1].x].n : 'Pause'); restStart(x.rest, next); }
   else { restStop(); toast('Alle Sätze geschafft 💪 Workout beenden?', { label: 'Beenden', fn: () => ACT.wFinish() }); }
 }
+/* ── Zweiseitige Haltübung (Seitstütz, Einbeinstand …): erst links, kurzer Wechsel, dann rechts ── */
+let sideRun = null;
+const SIDE_SWITCH = 5;
+function sideStop() { if (holdClock) { holdClock.stop(); holdClock = null; } sideRun = null; }
+function sidePaint(xi, si, side, l) {
+  const row = $(`#full .wx[data-xi="${xi}"] .set[data-si="${si}"]`); if (!row) return;
+  const b = $('.ck', row), d = $('.sd', row);
+  if (b) b.textContent = (side === 'L' ? 'L ' : side === 'R' ? 'R ' : '↔ ') + l;
+  if (d) { d.textContent = side === 'L' ? 'Linke Seite' : side === 'R' ? 'Rechte Seite' : 'Seite wechseln'; d.className = 'sd on'; }
+}
+function sideHold(xi, si) {
+  const x = S.active.ex[xi], s = x.sets[si];
+  if (sideRun && sideRun.xi === xi && sideRun.si === si) { // erneutes Tippen: weiter zur nächsten Phase
+    const ph = sideRun.ph; if (holdClock) { holdClock.stop(); holdClock = null; }
+    if (ph === 'R') { sideRun = null; finishSet(xi, si); } else if (ph === 'L') sidePhase(xi, si, 'W'); else sidePhase(xi, si, 'R');
+    return;
+  }
+  sideStop(); sidePhase(xi, si, 'L');
+}
+function sidePhase(xi, si, ph) {
+  const s = S.active.ex[xi].sets[si], e = E[S.active.ex[xi].x];
+  sideRun = { xi, si, ph };
+  const dur = ph === 'W' ? SIDE_SWITCH : s.t;
+  say(ph === 'L' ? `${e.n}, linke Seite. ${s.t} Sekunden.` : ph === 'W' ? 'Seite wechseln.' : 'Rechte Seite.');
+  if (holdClock) holdClock.stop();
+  holdClock = clock(dur, l => sidePaint(xi, si, ph, l), () => {
+    holdClock = null;
+    if (ph === 'L') sidePhase(xi, si, 'W'); else if (ph === 'W') sidePhase(xi, si, 'R'); else { sideRun = null; finishSet(xi, si); }
+  }, ph === 'W');
+}
 function finishWorkout() {
   const a = S.active; if (!a) return;
   const ex = a.ex.map(x => ({ x: x.x, sets: x.sets.filter(s => s.done).map(s => { const o = {}; ['w', 'r', 't'].forEach(k => { if (s[k] != null) o[k] = s[k]; }); return o; }) })).filter(x => x.sets.length);
@@ -122,8 +192,7 @@ function finishWorkout() {
   const ses = { id: a.id, k: 'kraft', s: a.s, e: Date.now(), n: a.n, ex };
   if (a.tpl) ses.tpl = a.tpl;
   S.sessions.push(ses); S.active = null; save();
-  if (holdClock) { holdClock.stop(); holdClock = null; }
-  restStop(); wake(false); closeFull(); render();
+  sideStop(); restStop(); wake(false); closeFull(); render();
   const sets = ex.reduce((n, x) => n + x.sets.length, 0), vol = ex.reduce((n, x) => n + x.sets.reduce((m, s) => m + (s.w || 0) * (s.r || 0), 0), 0);
   openSheet({
     title: 'Geschafft! 💪', body: `<div class="stats k3" style="margin-bottom:12px">
@@ -206,7 +275,7 @@ function tbBody() {
   return `<div class="field"><label>Name</label><input type="text" data-in="tbName" value="${esc(tb.n)}" placeholder="z. B. Mein Ganzkörper-Plan"></div>
     <div class="section-t" style="margin-top:6px">Übungen<span class="muted">ca. ${tplMin({ items: tb.items })} min</span></div>
     ${tb.items.length ? `<div class="stack s6">${tb.items.map((it, i) => `<div class="card pad tbi"><div class="row" style="gap:4px"><b class="clip" style="flex:1;min-width:0">${esc(E[it.x].n)}</b>
-      <button class="lnk" data-act="tbMv" data-i="${i}" data-d="-1" aria-label="nach oben"${i ? '' : ' disabled'}>↑</button><button class="lnk" data-act="tbMv" data-i="${i}" data-d="1" aria-label="nach unten"${i < tb.items.length - 1 ? '' : ' disabled'}>↓</button><button class="lnk" data-act="tbRm" data-i="${i}" aria-label="Entfernen">✕</button></div>
+      <button class="lnk" data-act="tbSwap" data-i="${i}" aria-label="Übung tauschen">↔</button><button class="lnk" data-act="tbMv" data-i="${i}" data-d="-1" aria-label="nach oben"${i ? '' : ' disabled'}>↑</button><button class="lnk" data-act="tbMv" data-i="${i}" data-d="1" aria-label="nach unten"${i < tb.items.length - 1 ? '' : ' disabled'}>↓</button><button class="lnk" data-act="tbRm" data-i="${i}" aria-label="Entfernen">✕</button></div>
       <div class="tbg">${ms(i, 's', it.s, it.s === 1 ? 'Satz' : 'Sätze')}${it.sec ? ms(i, 'sec', it.sec, 'Sek.') : ms(i, 'r', (String(it.r).match(/\d+(?:[–-]\d+)?/) || ['10'])[0], /je Seite/.test(it.r) ? 'je Seite' : 'Wdh.')}${ms(i, 'rest', it.rest || S.settings.rest, 's Pause')}</div></div>`).join('')}</div>` : '<div class="card empty">Noch keine Übung.</div>'}
     <div class="stack" style="margin-top:12px"><button class="btn soft" data-act="tbPick">＋ Übung hinzufügen</button><button class="btn primary" data-act="tbSave">Vorlage speichern</button></div>`;
 }
@@ -288,37 +357,40 @@ function sportSheet() {
 }
 
 /* ── Timer: Pause · Intervall · Stoppuhr ── */
-const tm = { mode: 'rest', work: 30, pause: 15, rounds: 8, iv: null, sw: { acc: 0, t0: null }, tick: null };
+const tm = { mode: 'rest', work: 30, pause: 15, rounds: 8, lrSec: 45, lrSw: 5, iv: null, sw: { acc: 0, t0: null }, tick: null };
 function timerBody() {
   const st = (k, lbl, v, unit, step) => `<div class="field"><label>${lbl}</label><div class="stepper"><button data-act="tmStep" data-k="${k}" data-d="-${step}">−</button><b>${v}<small>${unit}</small></b><button data-act="tmStep" data-k="${k}" data-d="${step}">＋</button></div></div>`;
-  let h = `<div class="seg">${[['rest', 'Pause'], ['iv', 'Intervall'], ['sw', 'Stoppuhr']].map(([k, n]) => `<button data-act="tmMode" data-v="${k}" class="${tm.mode === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  let h = `<div class="seg">${[['rest', 'Pause'], ['iv', 'Intervall'], ['lr', 'Seiten'], ['sw', 'Stoppuhr']].map(([k, n]) => `<button data-act="tmMode" data-v="${k}" class="${tm.mode === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
   if (tm.mode === 'rest') h += `${st('rest', 'Satzpause', S.settings.rest, 's', 15)}
     <div class="chips" style="margin-bottom:14px">${[30, 45, 60, 90, 120, 180].map(s => `<button class="chip${S.settings.rest === s ? ' on' : ''}" data-act="tmRest" data-v="${s}">${s < 60 ? s + ' s' : s / 60 + ' min'}</button>`).join('')}</div>
     <button class="btn primary" data-act="tmRestGo">▶ Pause starten</button>
     <p class="note">Der Countdown läuft unten weiter, auch wenn du dieses Fenster schließt. Die Dauer gilt als Standard für neue Workouts.</p>`;
-  else if (tm.mode === 'iv') h += tm.iv ? `<div class="timer-ph ${tm.iv.ph}" id="ivPh"></div><div class="timer-big" id="ivT">0:00</div><p class="p" style="text-align:center;margin-bottom:14px" id="ivR"></p>
-      <div class="btns"><button class="btn plain" data-act="ivPause" id="ivPauseB">Pause</button><button class="btn danger" data-act="ivStop">Stopp</button></div>`
-    : `${st('work', 'Belastung', tm.work, 's', 5)}${st('pause', 'Erholung', tm.pause, 's', 5)}${st('rounds', 'Runden', tm.rounds, '×', 1)}
+  else if (tm.mode === 'lr') h += tm.iv ? ivRun() : `<p class="p" style="margin:0 4px 12px">Für alles, was du auf beiden Seiten machst – Dehnungen, Seitstütz, Einbeinstand: erst links, kurzer Wechsel, dann rechts.</p>${st('lrSec', 'Dauer je Seite', tm.lrSec, 's', 5)}${st('lrSw', 'Zeit zum Wechseln', tm.lrSw, 's', 1)}
+      <div class="chips" style="margin-bottom:14px">${[20, 30, 45, 60, 90].map(v => `<button class="chip${tm.lrSec === v ? ' on' : ''}" data-act="lrPreset" data-v="${v}">${v} s</button>`).join('')}</div>
+      <button class="btn primary" data-act="lrStart">▶ Start · ${fmtMin((tm.lrSec * 2 + tm.lrSw + 5) / 60)}</button>`;
+  else if (tm.mode === 'iv') h += tm.iv ? ivRun() : `${st('work', 'Belastung', tm.work, 's', 5)}${st('pause', 'Erholung', tm.pause, 's', 5)}${st('rounds', 'Runden', tm.rounds, '×', 1)}
       <div class="chips" style="margin-bottom:14px">${[['Tabata 20/10 × 8', 20, 10, 8], ['30/30 × 10', 30, 30, 10], ['40/20 × 6', 40, 20, 6], ['Jede Minute × 10', 60, 0, 10]].map(([n, w, p, r]) => `<button class="chip" data-act="ivPreset" data-w="${w}" data-p="${p}" data-r="${r}">${n}</button>`).join('')}</div>
       <button class="btn primary" data-act="ivStart">▶ Start · ${fmtMin(tm.rounds * (tm.work + tm.pause) / 60)}</button>`;
   else h += `<div class="timer-big" id="swT">${fmtSw()}</div><div class="btns" style="margin-top:14px"><button class="btn primary" data-act="swToggle">${tm.sw.t0 ? 'Stopp' : 'Start'}</button><button class="btn plain" data-act="swReset">Zurücksetzen</button></div>`;
   return h;
 }
+const ivRun = () => `<div class="timer-ph ${tm.iv.ph}" id="ivPh"></div><div class="timer-big" id="ivT">0:00</div><p class="p" style="text-align:center;margin-bottom:14px" id="ivR"></p>
+      <div class="btns"><button class="btn plain" data-act="ivPause" id="ivPauseB">Pause</button><button class="btn danger" data-act="ivStop">Stopp</button></div>`;
 const swMs = () => tm.sw.acc + (tm.sw.t0 ? Date.now() - tm.sw.t0 : 0);
 const fmtSw = () => { const ms = swMs(); return fmtClock(Math.floor(ms / 1000)) + ',' + Math.floor((ms % 1000) / 100); };
 function ivPaint(l) {
   const iv = tm.iv; if (!iv || !$('#ivT')) return;
   $('#ivT').textContent = fmtClock(l != null ? l : iv.c ? iv.c.left() : 0);
   const ph = $('#ivPh'); ph.className = 'timer-ph ' + (iv.ph === 'work' ? 'work' : 'rest');
-  ph.textContent = iv.ph === 'prep' ? 'Bereit machen' : iv.ph === 'work' ? 'Belastung' : 'Erholung';
-  $('#ivR').textContent = `Runde ${iv.round} von ${tm.rounds}`;
+  ph.textContent = iv.ph === 'prep' ? 'Bereit machen' : iv.lr ? (iv.ph === 'work' ? (iv.round === 1 ? 'Linke Seite' : 'Rechte Seite') : 'Seite wechseln') : iv.ph === 'work' ? 'Belastung' : 'Erholung';
+  $('#ivR').textContent = iv.lr ? `Seite ${iv.round} von 2` : `Runde ${iv.round} von ${iv.n}`;
 }
 function ivNext() {
   const iv = tm.iv; if (!iv) return;
-  if (iv.ph === 'prep' || iv.ph === 'rest') { if (iv.ph === 'rest') iv.round++; iv.ph = 'work'; iv.c = clock(tm.work, ivPaint, ivNext); }
-  else if (iv.round >= tm.rounds) { tm.iv = null; wake(false); toast('Intervalle geschafft 🔥'); if (topSheet()) sheetBody(timerBody()); return; }
-  else if (tm.pause > 0) { iv.ph = 'rest'; iv.c = clock(tm.pause, ivPaint, ivNext); }
-  else { iv.round++; iv.c = clock(tm.work, ivPaint, ivNext); }
+  if (iv.ph === 'prep' || iv.ph === 'rest') { if (iv.ph === 'rest') iv.round++; iv.ph = 'work'; iv.c = clock(iv.w, ivPaint, ivNext); }
+  else if (iv.round >= iv.n) { tm.iv = null; wake(false); toast(iv.lr ? 'Beide Seiten geschafft 💪' : 'Intervalle geschafft 🔥'); if (topSheet()) sheetBody(timerBody()); return; }
+  else if (iv.p > 0) { iv.ph = 'rest'; iv.c = clock(iv.p, ivPaint, ivNext); }
+  else { iv.round++; iv.c = clock(iv.w, ivPaint, ivNext); }
 }
 function timerStopAll() { if (tm.iv) { tm.iv.c.stop(); tm.iv = null; } clearInterval(tm.tick); tm.tick = null; if (!S.active && !rest) wake(false); }
 function timerSheet() {
@@ -345,6 +417,10 @@ Object.assign(ACT, {
     else if (f === 'rest') it.rest = Math.max(15, Math.min(300, (it.rest || S.settings.rest) + d * 15));
     else { const ns = (String(it.r).match(/\d+/g) || ['10']).map(Number); if (ns[0] + d >= 1 && ns[ns.length - 1] + d <= 50) it.r = String(it.r).replace(/\d+/g, n => +n + d); }
     sheetBody(tbBody());
+  },
+  tbSwap(el) {
+    const i = +el.dataset.i, old = tb.items[i];
+    swapSheet(old.x, id => { const n = tbItem(id); n.s = old.s; n.rest = old.rest || n.rest; tb.items[i] = n; sheetBody(tbBody()); toast('Getauscht: ' + E[id].n); }, { avoid: tb.items.map(y => y.x) });
   },
   tbMv(el) { const i = +el.dataset.i, j = i + +el.dataset.d, a = tb.items; if (j < 0 || j >= a.length) return; const t = a[i]; a[i] = a[j]; a[j] = t; sheetBody(tbBody()); },
   tbRm(el) { tb.items.splice(+el.dataset.i, 1); sheetBody(tbBody()); },
@@ -385,10 +461,18 @@ Object.assign(ACT, {
   },
   wAddSet(el) { const { x } = wCtx(el), l = x.sets[x.sets.length - 1] || {}; x.sets.push({ w: l.w == null ? null : l.w, r: l.r == null ? null : l.r, t: l.t == null ? null : l.t, done: false }); save(true); renderWorkout(); },
   wDelSet(el) { const { x } = wCtx(el); if (x.sets.length > 1) { x.sets.pop(); save(true); renderWorkout(); } },
+  stpStep(el) {
+    const { x, si, row } = wCtx(el), st = el.closest('.stp'), f = st.dataset.f, s = x.sets[si];
+    s[f] = stpNext(f, s[f], +el.dataset.d); save(true); vib(6);
+    $('.sv', st).innerHTML = stpFace(f, s[f]);
+  },
+  stpSlide(el) { const { xi, si } = wCtx(el); stpSheet(xi, si, el.closest('.stp').dataset.f); },
+  slStep(el) { if (sl) slSet(stpNext(sl.f, sl.v, +el.dataset.d)); },
   wCheck(el) {
     const { xi, x, si } = wCtx(el), s = x.sets[si], e = E[x.x];
     if (s.done) { s.done = false; save(true); renderWorkout(); return; }
     const timed = e.tr === 't' || e.tr === 'wt';
+    if (timed && e.sides && s.t) { sideHold(xi, si); return; }
     if (timed && !holdClock && s.t) {
       el.textContent = s.t;
       holdClock = clock(s.t, l => { const b = $(`#full .wx[data-xi="${xi}"] .set[data-si="${si}"] .ck`); if (b) b.textContent = l; }, () => { holdClock = null; finishSet(xi, si); });
@@ -402,9 +486,21 @@ Object.assign(ACT, {
     openSheet({
       title: E[x.x].n, body: `<div class="field"><label>Pause zwischen den Sätzen</label><div class="stepper"><button data-act="wRest" data-i="${xi}" data-d="-15">−</button><b id="wRestV">${x.rest}<small>s</small></b><button data-act="wRest" data-i="${xi}" data-d="15">＋</button></div></div>
         <div class="stack"><button class="btn plain" data-act="ex" data-id="${x.x}">ℹ️ Anleitung ansehen</button>
+        <button class="btn soft" data-act="wSwap" data-i="${xi}">↔ Übung tauschen</button>
         ${xi > 0 ? `<button class="btn plain" data-act="wMove" data-i="${xi}" data-d="-1">↑ Nach oben</button>` : ''}${xi < S.active.ex.length - 1 ? `<button class="btn plain" data-act="wMove" data-i="${xi}" data-d="1">↓ Nach unten</button>` : ''}
         <button class="btn danger" data-act="wDelEx" data-i="${xi}">Übung entfernen</button></div>`
     });
+  },
+  wSwap(el) {
+    const xi = +el.dataset.i, x = S.active.ex[xi]; closeSheet();
+    const go = () => swapSheet(x.x, id => {
+      const a = S.active; if (!a || !a.ex[xi]) return;
+      const old = a.ex[xi], it = tbItem(id); it.s = old.sets.length;
+      a.ex[xi] = { x: id, tg: targetTxt(it), rest: old.rest, sets: newSets(E[id], it) };
+      if (sideRun) sideStop();
+      save(true); renderWorkout(); toast('Getauscht: ' + E[id].n);
+    }, { avoid: S.active.ex.map(y => y.x) });
+    if (x.sets.some(z => z.done)) confirmSheet('Abgehakte Sätze dieser Übung gehen beim Tausch verloren. Trotzdem tauschen?', 'Tauschen', go); else go();
   },
   wRest(el) { const x = S.active.ex[+el.dataset.i]; x.rest = Math.max(15, Math.min(300, x.rest + +el.dataset.d)); save(true); $('#wRestV').innerHTML = `${x.rest}<small>s</small>`; renderWorkout(); },
   wMove(el) { const i = +el.dataset.i, j = i + +el.dataset.d, a = S.active.ex; const t = a[i]; a[i] = a[j]; a[j] = t; save(true); closeSheet(); renderWorkout(); },
@@ -415,7 +511,7 @@ Object.assign(ACT, {
     if (open && a.ex.some(x => x.sets.some(s => s.done))) confirmSheet(`Noch ${plural(open, 'Satz', 'Sätze')} offen. Workout trotzdem beenden? Nur abgehakte Sätze werden gespeichert.`, 'Beenden', finishWorkout);
     else finishWorkout();
   },
-  wDiscard() { confirmSheet('Workout verwerfen? Nichts wird gespeichert.', 'Verwerfen', () => { S.active = null; save(true); if (holdClock) { holdClock.stop(); holdClock = null; } restStop(); wake(false); closeFull(); render(); }); },
+  wDiscard() { confirmSheet('Workout verwerfen? Nichts wird gespeichert.', 'Verwerfen', () => { S.active = null; save(true); sideStop(); restStop(); wake(false); closeFull(); render(); }); },
   actOpen(el) { if (el.dataset.k === 'ride') rideSheet(el.dataset.id); else sessionSheet(el.dataset.id); },
   sesDel(el) { confirmSheet('Diesen Eintrag löschen?', 'Löschen', () => { S.sessions = S.sessions.filter(x => x.id !== el.dataset.id); save(); closeAllSheets(); keepScroll(render); }); },
   sportNew() { sportSheet(); },
@@ -431,21 +527,18 @@ Object.assign(ACT, {
   tmStep(el) {
     const k = el.dataset.k, d = +el.dataset.d;
     if (k === 'rest') { S.settings.rest = Math.max(15, Math.min(600, S.settings.rest + d)); save(); }
-    else tm[k] = Math.max(k === 'pause' ? 0 : k === 'rounds' ? 1 : 5, Math.min(k === 'rounds' ? 50 : 600, tm[k] + d));
+    else tm[k] = Math.max(k === 'pause' ? 0 : k === 'rounds' || k === 'lrSw' ? 1 : 5, Math.min(k === 'rounds' ? 50 : k === 'lrSw' ? 60 : 600, tm[k] + d));
     sheetBody(timerBody());
   },
   tmRest(el) { S.settings.rest = +el.dataset.v; save(); sheetBody(timerBody()); },
   tmRestGo() { closeSheet(); restStart(S.settings.rest, 'Timer'); },
   ivPreset(el) { tm.work = +el.dataset.w; tm.pause = +el.dataset.p; tm.rounds = +el.dataset.r; sheetBody(timerBody()); },
-  ivStart() { tm.iv = { ph: 'prep', round: 1 }; wake(true); sheetBody(timerBody()); tm.iv.c = clock(5, ivPaint, ivNext); },
+  ivStart() { tm.iv = { ph: 'prep', round: 1, w: tm.work, p: tm.pause, n: tm.rounds }; wake(true); sheetBody(timerBody()); tm.iv.c = clock(5, ivPaint, ivNext); },
+  lrStart() { tm.iv = { ph: 'prep', round: 1, w: tm.lrSec, p: tm.lrSw, n: 2, lr: 1 }; wake(true); sheetBody(timerBody()); tm.iv.c = clock(5, ivPaint, ivNext); },
+  lrPreset(el) { tm.lrSec = +el.dataset.v; sheetBody(timerBody()); },
   ivPause() { const iv = tm.iv; if (!iv) return; if (iv.c.paused == null) { iv.c.pause(); $('#ivPauseB').textContent = 'Weiter'; } else { iv.c.resume(); $('#ivPauseB').textContent = 'Pause'; } },
   ivStop() { if (tm.iv) { tm.iv.c.stop(); tm.iv = null; } wake(false); sheetBody(timerBody()); },
   swToggle() { const s = tm.sw; if (s.t0) { s.acc += Date.now() - s.t0; s.t0 = null; } else s.t0 = Date.now(); sheetBody(timerBody()); },
   swReset() { tm.sw = { acc: 0, t0: null }; sheetBody(timerBody()); }
 });
-IN.wSet = el => {
-  if (!S.active) return;
-  const { x, si } = wCtx(el);
-  x.sets[si][el.dataset.f] = numVal(el.value);
-  save(true);
-};
+IN.slRange = el => slSet(parseFloat(el.value));

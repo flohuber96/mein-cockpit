@@ -12,7 +12,7 @@ VIEWS.mob = {
   actions: () => '<button class="hbtn" data-act="timer" aria-label="Timer">⏱</button>',
   render() {
     const m = ui.mob;
-    return modeSw('mob') + `<div class="seg">${[['routines', 'Routinen'], ['lib', 'Dehnübungen'], ['log', 'Verlauf']].map(([k, n]) => `<button data-act="mSub" data-v="${k}" class="${m.sub === k ? 'on' : ''}">${n}</button>`).join('')}</div>` + (m.sub === 'routines' ? mRoutines() : m.sub === 'log' ? mLog() : libWrap('mob', mLib));
+    return modeSw('mob') + `<div class="seg">${[['routines', 'Routinen'], ['lib', 'Übungen'], ['finds', 'Befunde' + (fOpen().length ? ' · ' + fOpen().length : '')], ['log', 'Verlauf']].map(([k, n]) => `<button data-act="mSub" data-v="${k}" class="${m.sub === k ? 'on' : ''}">${n}</button>`).join('')}</div>` + (m.sub === 'routines' ? mRoutines() : m.sub === 'log' ? mLog() : m.sub === 'finds' ? mFinds() : libWrap('mob', mLib));
   }
 };
 
@@ -43,7 +43,7 @@ function rtSheet(id) {
       <button class="btn primary" data-act="rtStart" data-id="${esc(id)}" style="margin-bottom:12px">▶ Routine starten</button>
       ${gearOn() ? `<div class="row" style="margin:0 2px 8px">${gearChip()}${sw ? `<span class="small muted">${plural(sw, 'Übung angepasst', 'Übungen angepasst')}</span>` : '<span class="small muted">alles machbar ✓</span>'}</div>` : ''}
       <div class="card list">${items.filter(it => E[it[0]]).map(it => exRow(it[0], { rt: holdTxt(it[0], it[1]), wrap: !!(it.orig || it.na), sub: it.orig || it.na ? swapNote(it.orig || it[0], it) : r.why && r.why[it[0]] ? r.why[it[0]] : E[it[0]].m.slice(0, 3).map(nm).join(', ') })).join('')}</div>
-      ${custom ? `<div class="stack" style="margin-top:14px"><button class="btn plain" data-act="rbEdit" data-id="${esc(id)}">✏️ Bearbeiten</button><button class="btn danger" data-act="rbDel" data-id="${esc(id)}">Routine löschen</button></div>` : ''}
+      <div class="stack" style="margin-top:14px">${custom ? `<button class="btn plain" data-act="rbEdit" data-id="${esc(id)}">✏️ Bearbeiten</button><button class="btn danger" data-act="rbDel" data-id="${esc(id)}">Routine löschen</button>` : `<button class="btn plain" data-act="rbCopy" data-id="${esc(id)}">✏️ Kopieren und anpassen (Übungen tauschen)</button>`}</div>
       <p class="note">Der Player führt dich Übung für Übung mit Countdown und Signalton durch die Routine.</p>`
   });
 }
@@ -122,6 +122,20 @@ function plStep(i) {
   renderPlayer();
   if (prep > 0) pl.c = clock(prep, plTick, plHold); else plHold();
 }
+// Zeit anhalten, wenn ein Dialog über dem Player aufgeht
+function plHalt() {
+  if (pl && pl.c && pl.c.paused == null) { pl.c.pause(); const b = $('#plPauseB'); if (b) b.textContent = '▶'; }
+}
+// Aktuelle Übung gegen eine andere tauschen (beide Seiten); die bisher gehaltene Zeit zählt
+function plSwapTo(id) {
+  if (!pl) return;
+  const st = pl.steps[pl.i], old = E[st.x], g0 = st.second ? pl.i - 1 : pl.i, e = E[id];
+  if (pl.ph === 'hold') plCount(plPart());
+  const sec = !!e.sides === !!old.sides ? st.sec : e.hold;
+  const ns = e.sides ? [{ x: id, sec, side: 'Links' }, { x: id, sec, side: 'Rechts', second: true }] : [{ x: id, sec }];
+  pl.steps.splice(g0, old.sides ? 2 : 1, ...ns);
+  toast('Getauscht: ' + e.n); plStep(g0);
+}
 function plHold() {
   const st = pl.steps[pl.i];
   pl.ph = 'hold'; pl.seen[st.x] = 1; pl.holdStart = Date.now();
@@ -145,6 +159,7 @@ function renderPlayer() {
       <div class="pn">${esc(e.n)}${st.side ? ` <span class="muted" style="font-size:17px">· ${st.side.toLowerCase()}</span>` : ''}</div>
       ${Moves.has(st.x) ? `<div class="card mvbox big" data-mv="${st.x}"></div>` : ''}
       ${plTools(st.x)}
+      <div class="pltools2"><button class="chip" data-act="plSwap">↔ Übung tauschen</button><button class="chip" data-act="plFind">🩹 Schmerz / Blockade melden</button></div>
       <div class="plrow">${ring(118, 9, 1, prep ? 'var(--run)' : 'var(--acc)', `<div><b id="plT"></b><small>${prep ? 'gleich' : 'Sek.'}</small></div>`)}
         <div class="plinfo"><b>${esc(e.m.slice(0, 2).map(nm).join(' · '))}</b><span>${esc(e.err || '')}</span></div></div>
       <div class="pctl"><button data-act="plPrev" aria-label="Zurück">⏮</button><button class="main" data-act="plPause" id="plPauseB" aria-label="Pause">⏸</button><button data-act="plAdd" aria-label="15 Sekunden länger">+15</button><button data-act="plNext" aria-label="Weiter">⏭</button></div>
@@ -178,12 +193,12 @@ function rbBody() {
     <div class="section-t" style="margin-top:6px">Übungen<span class="muted">ca. ${rtMin(rb)} min</span></div>
     ${rb.items.length ? `<div class="card list">${rb.items.map(([x, sec], i) => `<div class="li"><span class="bd"><b>${esc(E[x].n)}</b><small>${E[x].sides ? 'je Seite' : 'gesamt'}</small></span>
       <div class="stepper" style="grid-template-columns:36px 58px 36px;min-height:40px"><button data-act="rbSec" data-i="${i}" data-d="-15">−</button><b style="font-size:15px">${sec}<small>s</small></b><button data-act="rbSec" data-i="${i}" data-d="15">＋</button></div>
-      <button class="lnk" data-act="rbRm" data-i="${i}" aria-label="Entfernen">✕</button></div>`).join('')}</div>` : '<div class="card empty">Noch keine Übung.</div>'}
+      <button class="lnk" data-act="rbSwap" data-i="${i}" aria-label="Übung tauschen">↔</button><button class="lnk" data-act="rbRm" data-i="${i}" aria-label="Entfernen">✕</button></div>`).join('')}</div>` : '<div class="card empty">Noch keine Übung.</div>'}
     <div class="stack" style="margin-top:12px"><button class="btn soft" data-act="rbPick">＋ Übung hinzufügen</button><button class="btn primary" data-act="rbSave">Routine speichern</button></div>`;
 }
 function rbOpen(r) {
   rb = r ? { id: r.id, n: r.n, e: r.e, d: r.d, gen: r.gen, items: r.items.map(i => i.slice()) } : { id: null, n: '', items: [] };
-  openSheet({ title: r ? 'Routine bearbeiten' : 'Neue Routine', left: 'Abbrechen', body: rbBody(), onClose() { if (!pick) rb = null; } });
+  openSheet({ title: r && r.id ? 'Routine bearbeiten' : 'Neue Routine', left: 'Abbrechen', body: rbBody(), onClose() { if (!pick) rb = null; } });
 }
 IN.rbName = el => { if (rb) rb.n = el.value; };
 
@@ -194,6 +209,16 @@ Object.assign(ACT, {
   rt(el) { rtSheet(el.dataset.id); },
   rtStart(el) { const r = getRoutine(el.dataset.id); if (r) startPlayer(r); },
   exTimer(el) { const e = E[el.dataset.id]; if (e) startPlayer({ id: null, n: e.n, items: [[e.id, e.hold]] }); },
+  plSwap() {
+    if (!pl) return; const st = pl.steps[pl.i];
+    plHalt();
+    swapSheet(st.x, id => plSwapTo(id), { avoid: pl.steps.map(z => z.x) });
+  },
+  plFind() {
+    if (!pl) return; const st = pl.steps[pl.i];
+    plHalt();
+    findOpen({ r: E[st.x].m[0], side: st.side === 'Links' ? 'L' : st.side === 'Rechts' ? 'R' : 'B', k: 'block', from: st.x });
+  },
   plPause() { if (!pl || !pl.c) return; const b = $('#plPauseB'); if (pl.c.paused == null) { pl.c.pause(); b.textContent = '▶'; } else { pl.c.resume(); b.textContent = '⏸'; } },
   plAdd() { if (pl && pl.c) pl.c.add(15); },
   plNext() { if (!pl) return; if (pl.ph === 'hold') plCount(plPart()); plStep(pl.i + 1); },
@@ -216,6 +241,11 @@ Object.assign(ACT, {
   rbPick() { openPicker({ title: 'Übung hinzufügen', act: 'rbAdd', mob: true }); },
   rbAdd(el) { const e = E[el.dataset.id]; if (!rb || !e) return; rb.items.push([e.id, e.hold]); closeSheet(); sheetBody(rbBody()); toast(e.n + ' hinzugefügt'); },
   rbSec(el) { const it = rb.items[+el.dataset.i]; it[1] = Math.max(15, Math.min(300, it[1] + +el.dataset.d)); sheetBody(rbBody()); },
+  rbSwap(el) {
+    const i = +el.dataset.i, old = rb.items[i], os = E[old[0]];
+    swapSheet(old[0], id => { const n = E[id], keep = os && n.sides === os.sides ? old[1] : n.hold; rb.items[i] = [id, keep]; sheetBody(rbBody()); toast('Getauscht: ' + n.n); }, { avoid: rb.items.map(y => y[0]) });
+  },
+  rbCopy(el) { const r = getRoutine(el.dataset.id); closeAllSheets(); if (r) { const c = { id: null, n: r.n + ' (angepasst)', e: '⭐', items: resolveItems(r.items).filter(it => E[it[0]] && !it.na).map(it => [it[0], it[1]]) }; rbOpen(c); } },
   rbRm(el) { rb.items.splice(+el.dataset.i, 1); sheetBody(rbBody()); },
   rbSave() {
     if (!rb.items.length) { toast('Füge mindestens eine Übung hinzu'); return; }

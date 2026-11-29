@@ -77,9 +77,10 @@ function mvListBody() {
     <div class="stack"><button class="btn soft" data-act="mvCopy">📋 Liste kopieren</button><button class="btn danger" data-act="mvClearAll">Alle Markierungen entfernen</button></div>`;
 }
 function mvListSheet() { openSheet({ title: 'Gemeldete Animationen', body: mvListBody() }); }
-function copyText(txt) {
-  const fallback = () => { const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('Liste kopiert'); } catch (e) { toast('Kopieren nicht möglich'); } ta.remove(); };
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => toast('Liste kopiert'), fallback); else fallback();
+function copyText(txt, msg) {
+  msg = msg || 'Liste kopiert';
+  const fallback = () => { const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast(msg); } catch (e) { toast('Kopieren nicht möglich'); } ta.remove(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => toast(msg), fallback); else fallback();
 }
 
 Object.assign(ACT, {

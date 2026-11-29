@@ -25,12 +25,13 @@ const needRole = id => D.J[id] ? D.J[id].need : null;
 function statusHL() {
   const hl = {};
   activePains().forEach(([id, p]) => { hl[id] = { role: 'pain', side: p.side, o: (0.35 + 0.06 * p.lvl).toFixed(2) }; });
+  Object.entries(findsHL(fOpen())).forEach(([id, h]) => { if (!hl[id]) hl[id] = h; });
   Object.entries(profile()).forEach(([id, v]) => { if (!hl[id]) hl[id] = { role: v.tight >= v.weak ? 'tight' : 'weak', o: Math.min(0.9, 0.35 + 0.13 * Math.max(v.tight, v.weak)).toFixed(2) }; });
   return hl;
 }
 function statusLegend(hl) {
   const used = new Set(Object.values(hl).map(x => x.role)), l = {};
-  if (used.has('pain')) l.pain = 'deine Beschwerden';
+  if (used.has('pain')) l.pain = 'deine Beschwerden / Befunde';
   if (used.has('tight')) l.tight = 'Test: eingeschränkt';
   if (used.has('weak')) l.weak = 'Test: schwach';
   return l;

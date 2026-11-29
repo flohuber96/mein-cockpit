@@ -37,7 +37,7 @@ const KEY = 'koerper.v1';
 const boot = { rebuilt: false };
 function fresh() {
   return {
-    v: 1, sid: uid(), pains: {}, tests: {}, snaps: [], sessions: [], routines: [], templates: [], rides: [], favs: {}, badmv: {}, well: {}, testv: {}, painLog: {},
+    v: 1, sid: uid(), pains: {}, tests: {}, snaps: [], sessions: [], routines: [], templates: [], finds: [], rides: [], favs: {}, badmv: {}, well: {}, testv: {}, painLog: {},
     settings: { theme: 'auto', rest: 90, sound: true, vib: true, prep: 5, goalK: 2, goalM: 4, goalR: 0, ftp: null },
     active: null, ui: { view: 'home' }
   };
