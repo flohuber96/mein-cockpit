@@ -525,3 +525,45 @@ i.nd{width:8px;height:8px;border-radius:50%;background:var(--c-tight);flex:none}
 .gico[disabled]{opacity:.28}
 @media (max-width:370px){.gbtn .gl{display:none}}
 .gsum .box.warn{font-size:13px;line-height:1.4}
+
+/* ═══ Ausrüstung: Gruppen ═══ */
+.gearcat{margin:14px 4px 6px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--t2)}
+.chip.dim{opacity:.5}
+
+/* ═══ Workout-Eingabe: − Wert ＋ (Antippen = Schieberegler) ═══ */
+.set{grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) 46px;gap:5px;padding:4px 8px 4px 10px}
+.set.one{grid-template-columns:22px minmax(0,1fr) 46px}
+.set .n{font-size:12.5px}
+.stp{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;align-items:center;background:var(--card2);border-radius:12px;min-height:52px;overflow:hidden}
+.stp button{height:52px;font-size:22px;font-weight:600;color:var(--acc-t);text-align:center;touch-action:manipulation}
+.stp button:active{background:var(--acc-soft)}
+.stp .sv{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:19px;font-weight:800;line-height:1.05;color:var(--t1);font-variant-numeric:tabular-nums;min-width:0;padding:0 2px}
+.stp .sv small{font-size:10.5px;font-weight:700;color:var(--t2)}
+.set.done .stp{background:var(--ok-soft)}
+.set .ck{height:52px;border-radius:12px;padding:0}
+.set .sd{grid-column:1/-1;font-size:12px;font-weight:700;color:var(--t3);text-align:center;padding:0 0 2px}
+.set .sd.on{color:var(--acc-t)}
+.slbig{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;background:var(--card2);border-radius:16px;min-height:84px}
+.slbig button{height:84px;font-size:32px;font-weight:600;color:var(--acc-t);text-align:center}
+.slbig b{display:flex;align-items:baseline;justify-content:center;gap:6px;font-size:44px;font-weight:800;font-variant-numeric:tabular-nums}
+.slbig b small{font-size:16px;font-weight:700;color:var(--t2)}
+.slr{margin:18px 4px 0}
+.slr input{padding:0;height:34px;border:0;background:transparent;accent-color:var(--acc);-webkit-appearance:auto;appearance:auto}
+.slmarks{display:flex;justify-content:space-between;margin:0 6px;font-size:12px;font-weight:700;color:var(--t3);font-variant-numeric:tabular-nums}
+
+/* ═══ Player: Tausch & Befund ═══ */
+.pltools2{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%}
+.pltools2 .chip{padding:7px 13px;font-size:13.5px;font-weight:700}
+
+/* ═══ Befunde ═══ */
+.fquick{display:flex;gap:8px;margin:10px 0 0;flex-wrap:wrap}
+.fquick .chip{padding:8px 14px;font-weight:700}
+.fsel{display:flex;align-items:center;gap:10px;padding:11px 13px;margin:2px 0 6px;border-radius:14px;background:var(--card);border:1.5px dashed var(--line);font-size:14px;line-height:1.35}
+.fsel.on{border-style:solid;box-shadow:var(--shadow)}
+.fsel i{flex:none;width:12px;height:12px;border-radius:50%}
+.fsel > span{flex:1;min-width:0}
+.fsel small{color:var(--t2);font-size:12.5px}
+.fsel .lnk{flex:none;font-size:13.5px;font-weight:700}
+.flv{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px}
+.flv > button{height:44px;border-radius:12px;background:var(--card2);font-size:22px;font-weight:600;color:var(--acc-t);text-align:center}
+.flv .range input{width:100%}

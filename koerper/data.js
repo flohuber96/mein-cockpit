@@ -519,26 +519,44 @@ const RULES = {
    [['db','kb']] = Kurzhantel ODER Kettlebell · [['bb'],['rack']] = Langhantel UND Rack.
    Wand, Türrahmen, Stuhl, Sofa, Bett, Handtuch, Besenstiel, Tisch gelten als immer vorhanden. */
 const GEAR = {
-  db: { n: 'Kurzhanteln', e: '🏋️' }, kb: { n: 'Kettlebell', e: '🔔' }, bb: { n: 'Langhantel', e: '➖' }, rack: { n: 'Rack / Kniebeugeständer', e: '🏗️' },
-  bench: { n: 'Hantelbank', e: '🛋️' }, step: { n: 'Stufe, Treppe oder Kasten', e: '🪜' },
-  pullup: { n: 'Klimmzugstange', e: '🔩' }, dipbar: { n: 'Dip-Barren', e: '⏸️' },
-  band: { n: 'Widerstandsband (lang)', e: '🎗️' }, mini: { n: 'Miniband', e: '⭕' },
-  roller: { n: 'Faszienrolle', e: '🧻' }, ball: { n: 'Massage- oder Tennisball', e: '🎾' }, gymball: { n: 'Gymnastikball', e: '🔵' }, wheel: { n: 'Ab Wheel', e: '🛞' },
-  cable: { n: 'Kabelzug', e: '🪢' }, machine: { n: 'Kraftgeräte (Beinpresse, Latzug …)', e: '🏢' }
+  mat: { n: 'Matte / Platz zum Hinlegen', e: '🧘', c: 'floor' }, chair: { n: 'Stuhl oder Sofa', e: '🪑', c: 'floor' },
+  dbl: { n: 'Kurzhanteln leicht (unter 10 kg)', e: '🪶', c: 'weights' }, dbh: { n: 'Kurzhanteln schwer (über 10 kg)', e: '🏋️', c: 'weights' },
+  kb: { n: 'Kettlebell', e: '🔔', c: 'weights' }, bb: { n: 'Langhantel', e: '➖', c: 'weights' }, rack: { n: 'Rack / Kniebeugeständer', e: '🏗️', c: 'weights' },
+  bench: { n: 'Hantelbank', e: '🛋️', c: 'frame' }, step: { n: 'Stufe, Treppe oder Kasten', e: '🪜', c: 'frame' },
+  pullup: { n: 'Klimmzugstange', e: '🔩', c: 'frame' }, dipbar: { n: 'Dip-Barren', e: '⏸️', c: 'frame' },
+  cable: { n: 'Kabelzug', e: '🪢', c: 'frame' }, machine: { n: 'Kraftgeräte (Beinpresse, Latzug …)', e: '🏢', c: 'frame' },
+  band: { n: 'Widerstandsband (lang)', e: '🎗️', c: 'acc' }, mini: { n: 'Miniband', e: '⭕', c: 'acc' },
+  roller: { n: 'Faszienrolle / Blackroll', e: '🧻', c: 'acc' }, ball: { n: 'Massage- oder Tennisball', e: '🎾', c: 'acc' },
+  gymball: { n: 'Gymnastikball', e: '🔵', c: 'acc' }, wheel: { n: 'Ab Wheel', e: '🛞', c: 'acc' }
 };
+const GEAR_CATS = { floor: 'Unterlage & Sitz', weights: 'Gewichte', frame: 'Bank, Stange & Geräte', acc: 'Zubehör' };
 const REQ = {
   thoracic_ext: [['roller']], foam_tfl: [['roller']], dead_hang: [['pullup']], band_pull_apart: [['band']], pallof: [['band', 'cable']],
-  suitcase_carry: [['db', 'kb']], rdl: [['bb', 'db', 'kb']], back_ext: [['machine', 'gymball']], step_down: [['step']], goblet_squat: [['kb', 'db']], row: [['cable', 'band', 'db', 'kb']], face_pull: [['band', 'cable']],
-  ext_rot: [['band', 'cable']], pulldown: [['machine', 'cable', 'pullup']], glute_roll: [['ball']], jefferson: [['db', 'kb', 'bb'], ['step']],
+  suitcase_carry: [['dbh', 'kb']], rdl: [['bb', 'dbh', 'kb']], back_ext: [['machine', 'gymball']], step_down: [['step']], goblet_squat: [['kb', 'dbh']], row: [['cable', 'band', 'dbl', 'dbh', 'kb']], face_pull: [['band', 'cable']],
+  ext_rot: [['band', 'cable']], pulldown: [['machine', 'cable', 'pullup']], glute_roll: [['ball']], jefferson: [['dbh', 'kb', 'bb'], ['step']],
   subocc: [['ball']], plantar_roll: [['ball']], squat: [['bb'], ['rack']], deadlift: [['bb']], leg_curl: [['machine']], kb_swing: [['kb']],
   good_morning: [['bb', 'band']], step_up: [['bench', 'step']], leg_press: [['machine']], leg_ext: [['machine']],
-  lateral_walk: [['mini']], psoas_march: [['mini']], hip_abd_machine: [['machine']], seated_calf: [['machine', 'db', 'kb', 'bb']], ab_wheel: [['wheel']],
-  hanging_raise: [['pullup']], farmer_walk: [['db', 'kb']], bench: [['bb', 'db'], ['bench']], ohp: [['db', 'bb', 'kb']], dips: [['dipbar']],
-  db_row: [['db', 'kb']], reverse_fly: [['db', 'band', 'cable']], lateral_raise: [['db', 'band', 'cable']], shrug: [['db', 'bb', 'kb']],
-  upright_row: [['bb', 'db']], behind_neck: [['machine', 'bb']], curl: [['db', 'band', 'kb', 'bb', 'cable']], pushdown: [['cable', 'band']]
+  lateral_walk: [['mini']], psoas_march: [['mini']], hip_abd_machine: [['machine']], seated_calf: [['machine', 'dbl', 'dbh', 'kb', 'bb']], ab_wheel: [['wheel']],
+  hanging_raise: [['pullup']], farmer_walk: [['dbh', 'kb']], bench: [['bb', 'dbh'], ['bench']], ohp: [['dbl', 'dbh', 'bb', 'kb']], dips: [['dipbar']],
+  db_row: [['dbh', 'kb']], reverse_fly: [['dbl', 'dbh', 'band', 'cable']], lateral_raise: [['dbl', 'dbh', 'band', 'cable']], shrug: [['dbh', 'bb', 'kb']],
+  upright_row: [['bb', 'dbh']], behind_neck: [['machine', 'bb']], curl: [['dbl', 'dbh', 'band', 'kb', 'bb', 'cable']], pushdown: [['cable', 'band']]
 };
+REQ.copenhagen = [['bench', 'chair']]; REQ.hip_thrust = [['bench', 'chair']]; REQ.sl_hip_thrust = [['bench', 'chair']];
 Object.keys(REQ).forEach(id => { if (E[id]) E[id].req = REQ[id]; });
-const GEAR_PRESETS = { home: ['step', 'band', 'mini', 'roller', 'ball'], gym: Object.keys(GEAR), travel: ['band', 'mini', 'ball'] };
+// Haltung der Kraftübungen am Boden (für „Matte“) – die Mobility-/Aktivierungsübungen haben sie schon
+Object.entries({ side_plank: 'side', side_hip_abd: 'side', nordic: 'kneel', pushup_plus: 'prone', plank: 'prone', ab_wheel: 'kneel', hollow_hold: 'supine', situp: 'supine', superman: 'prone' })
+  .forEach(([id, p]) => { if (E[id] && !E[id].pos) E[id].pos = p; });
+// Matte = Platz zum Hinlegen/Knien/Sitzen am Boden · Stuhl = Sitzübungen · beides wählbar („stehend“ = ohne Matte und ohne Stuhl)
+const FLOOR_POS = ['quad', 'kneel', 'prone', 'side', 'supine'];
+const SEAT_FLOOR = ['n9090', 'glute_roll', 'butterfly', 'hurdler', 'seated_fold', 'russian_twist'];
+const SEAT_CHAIR = ['seated_twist', 'seated_figure4', 'seated_cat_cow', 'chair_thoracic_ext', 'lat_stretch'];
+Object.values(E).forEach(e => {
+  const need = [];
+  if (FLOOR_POS.includes(e.pos) || SEAT_FLOOR.includes(e.id)) need.push(['mat']);
+  if (SEAT_CHAIR.includes(e.id)) need.push(['chair']);
+  if (need.length) e.req = (e.req || []).concat(need);
+});
+const GEAR_PRESETS = { home: ['mat', 'chair', 'dbl', 'step', 'band', 'mini', 'roller', 'ball'], gym: Object.keys(GEAR), travel: ['mat', 'chair', 'band', 'mini', 'ball'] };
 
-return { TIERS, GROUPS, MGROUPS, E, ROUTINES, TEMPLATES, ANAT, BIKEFIT, RULES, GEAR, REQ, GEAR_PRESETS };
+return { TIERS, GROUPS, MGROUPS, E, ROUTINES, TEMPLATES, ANAT, BIKEFIT, RULES, GEAR, GEAR_CATS, REQ, GEAR_PRESETS };
 })();

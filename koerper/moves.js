@@ -56,7 +56,8 @@ const Moves = (function () {
     return J;
   }
   function mix(a, b, k) {
-    const s = (x, y) => [lerp(x[0], y[0], k), lerp(x[1], y[1], k)];
+    // Winkel immer auf dem kürzesten Weg überblenden (0° → 300° läuft über 340°, nicht über 150° – sonst schwingt ein Arm kurz durch den Körper)
+    const s = (x, y) => { let d = y[0] - x[0]; if (d > 180) d -= 360; else if (d < -180) d += 360; return [x[0] + d * k, lerp(x[1], y[1], k)]; };
     return {
       v: a.v, at: [a.at[0], lerp(a.at[1], b.at[1], k), lerp(a.at[2], b.at[2], k)],
       t: s(a.t, b.t), h: s(a.h, b.h), tc: lerp(a.tc, b.tc, k), se: lerp(a.se, b.se, k), sw: lerp(a.sw, b.sw, k), hw: lerp(a.hw, b.hw, k),

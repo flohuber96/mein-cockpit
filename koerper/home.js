@@ -86,7 +86,7 @@ function askText(title, label, value, onOk) {
   pending.ask = onOk;
 }
 const bulkOk = () => { if (window.Cloud && Cloud.allowBulkDelete) Cloud.allowBulkDelete(); }; // gewollte Massenlöschung ankündigen
-const exportData = () => { const o = {}; ['v', 'sid', 'pains', 'painLog', 'tests', 'testv', 'snaps', 'sessions', 'routines', 'templates', 'rides', 'favs', 'badmv', 'well', 'gear', 'plan', 'settings'].forEach(k => { o[k] = S[k]; }); return o; };
+const exportData = () => { const o = {}; ['v', 'sid', 'pains', 'painLog', 'tests', 'testv', 'snaps', 'sessions', 'routines', 'templates', 'finds', 'rides', 'favs', 'badmv', 'well', 'gear', 'plan', 'settings'].forEach(k => { o[k] = S[k]; }); return o; };
 document.addEventListener('change', e => {
   if (e.target.id !== 'impFile' || !e.target.files[0]) return;
   const fr = new FileReader();
@@ -135,7 +135,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ───────── Online-Datenbank (../shared/cloud.js) ───────── */
-const CLOUD_ARR = { session: ['w:', 'sessions'], ride: ['b:', 'rides'], snap: ['s:', 'snaps'], routine: ['r:', 'routines'], template: ['t:', 'templates'] };
+const CLOUD_ARR = { session: ['w:', 'sessions'], ride: ['b:', 'rides'], snap: ['s:', 'snaps'], routine: ['r:', 'routines'], template: ['t:', 'templates'], find: ['f:', 'finds'] };
 const SYNC_SET = ['rest', 'prep', 'goalK', 'goalM', 'goalR', 'ftp', 'kg', 'lthr', 'sex'];
 if (window.Cloud) Cloud.init({
   app: 'koerper',
@@ -174,7 +174,7 @@ if (window.Cloud) Cloud.init({
   storeId: () => S.sid, rebuilt: boot.rebuilt,
   // Sicherheitsnetz: verschwindet mehr, als übrig bleibt, wird erst nachgefragt statt online zu löschen
   guardDeletes(dels) {
-    const left = S.sessions.length + S.rides.length + S.snaps.length + S.routines.length + S.templates.length + Object.keys(S.pains).length + Object.keys(S.well).length;
+    const left = S.sessions.length + S.rides.length + S.snaps.length + S.routines.length + S.templates.length + (S.finds || []).length + Object.keys(S.pains).length + Object.keys(S.well).length;
     return dels.length >= 15 && dels.length > left;
   },
   persist() { save(true); },
