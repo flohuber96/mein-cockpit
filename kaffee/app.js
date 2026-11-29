@@ -61,6 +61,9 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyThe
 const T = () => S.settings;
 const bean = id => S.beans.find(b => b.id === id);
 const activeBeans = () => S.beans.filter(b => !b.archived);
+// Zuletzt benutzt (letzter Shot) links, ältester rechts
+function lastUsed(id) { let t = 0; for (const x of S.shots) if (x.bean === id && x.ts > t) t = x.ts; return t || (bean(id) && bean(id).created) || 0; }
+const beansByUse = () => activeBeans().map((b, i) => ({ b, i, t: lastUsed(b.id) })).sort((a, b) => b.t - a.t || a.i - b.i).map(x => x.b);
 function curBean() {
   if (S.ui.bean && bean(S.ui.bean) && !bean(S.ui.bean).archived) return bean(S.ui.bean);
   const last = [...S.shots].sort((a, b) => b.ts - a.ts).find(s => bean(s.bean) && !bean(s.bean).archived);
@@ -145,24 +148,26 @@ function tipFor(s) {
 
 function beanBar(sel) {
   let h = `<div class="chiprow beanbar">`;
-  for (const b of activeBeans()) h += `<button class="chip ${sel === b.id ? 'on' : ''}" data-act="pickBean" data-id="${b.id}">${esc(b.name)}</button>`;
+  for (const b of beansByUse()) h += `<button class="chip ${sel === b.id ? 'on' : ''}" data-act="pickBean" data-id="${b.id}">${esc(b.name)}</button>`;
   h += `<button class="chip add" data-act="newBean">+ Sorte</button>`;
   return h + '</div>';
 }
 
 /* Eingabefelder – gleich für „Neuer Shot“ und „Bearbeiten“ */
 function stepper(k, label, v, step, unit) {
-  return `<div class="step"><label>${label}</label><div class="sr">
-    <button type="button" data-act="bump" data-k="${k}" data-d="-${step}" aria-label="${label} weniger">−</button>
+  return `<div class="step">
+    <button type="button" class="sb" data-act="bump" data-k="${k}" data-d="-${step}" aria-label="${label} weniger">−</button>
+    <div class="sm"><label>${label}</label>
     <input inputmode="decimal" data-f="${k}" value="${k === 'din' || k === 'dout' ? gStr(v) : numStr(v)}" placeholder="–" aria-label="${label} ${unit}" autocomplete="off">
-    <button type="button" data-act="bump" data-k="${k}" data-d="${step}" aria-label="${label} mehr">+</button>
-  </div><span class="hint" data-hint="${k}"></span></div>`;
+    <span class="hint" data-hint="${k}"></span></div>
+    <button type="button" class="sb" data-act="bump" data-k="${k}" data-d="${step}" aria-label="${label} mehr">+</button>
+  </div>`;
 }
 function fields(d, timer, withBean) {
   const beanSel = withBean ? `<div class="field"><label>Kaffeesorte</label><select data-f="bean">${S.beans.filter(b => !b.archived || b.id === d.bean).map(b => `<option value="${b.id}" ${b.id === d.bean ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}${d.bean && bean(d.bean) ? '' : '<option value="" selected>Ohne Sorte</option>'}</select></div>` : '';
   return `${beanSel}<div class="fgrid">
       ${stepper('grind', 'Mahlgrad', d.grind, T().step, '')}
-      <div class="step flowbox" data-flowbox><label>Fluss · Ergebnis</label><div class="fv" data-live="flow">–</div><span class="hint" data-hint="flow"></span></div>
+      <div class="step flowbox" data-flowbox><div class="sm"><label>Fluss · Ergebnis</label><div class="fv" data-live="flow">–</div><span class="hint" data-hint="flow"></span></div></div>
       ${stepper('din', 'In (g)', d.din, 0.1, 'Gramm')}
       ${stepper('dout', 'Out (g)', d.dout, 0.1, 'Gramm')}
       ${stepper('t', 'Zeit (s)', d.t, 1, 'Sekunden')}
@@ -205,11 +210,22 @@ function viewCoffee() {
   // 1) Neuer Shot (mit einem Satz Vorschlag aus dem letzten Shot)
   const nx = last ? Advice.next(last, L.list.includes(last) ? L.list : list, st, st) : null;
   if (nx && L.empty) nx.sub = `Neue Packung: noch kein Shot – Startwert aus der alten Packung. ` + nx.sub;
+  const rec = nx && nx.status !== 'none' ? nx : null;
+  const rg = rec && rec.grind != null ? rec.grind : draft.grind, rin = rec ? rec.din : st.dose, rout = rec ? rec.dout : Advice.r05((st.outMin + st.outMax) / 2);
+  const showApply = rec && rec.grind != null && (rec.grind !== draft.grind || Math.abs(rec.dout - (draft.dout || 0)) >= 0.5);
   h += `<div class="card newcard" data-form="new">
-    <div class="nh"><b>Neuer Shot</b></div>
-    ${nx ? `<div class="advice ${nx.status}"><b>${nx.status === 'good' ? '✓' : '→'} ${esc(nx.title)}</b><span>${esc(nx.sub)}</span>${nx.grind != null && (nx.grind !== draft.grind || Math.abs(nx.dout - (draft.dout || 0)) >= 0.5) ? `<button class="btn soft sm" data-act="applyAdvice" data-g="${nx.grind}" data-o="${nx.dout}">Vorschlag übernehmen</button>` : ''}</div>` : `<div class="advice"><b>Ziel: ${fmt(st.dose)} g → ${fmt(st.outMin, 0)}–${fmt(st.outMax, 0)} g in ${st.tMin}–${st.tMax} s</b><span>Fluss ${fmt(st.fMin)}–${fmt(st.fMax)} g/s ab dem ersten Tropfen.</span></div>`}
+    <div class="rec ${rec ? rec.status : ''}">
+      <div class="rt"><b>Richtige Einstellung</b>${showApply ? `<button class="btn soft sm" data-act="applyAdvice" data-g="${rec.grind}" data-o="${rec.dout}">Übernehmen</button>` : ''}</div>
+      <div class="rg">
+        <div><small>Mahlgrad</small><b>${rg != null ? fmtG(rg) : '–'}</b></div>
+        <div><small>Ziel In</small><b>${fmt(rin)}<i> g</i></b></div>
+        <div><small>Out</small><b>${fmt(rout)}<i> g</i></b></div>
+        <div><small>Zeit ab Runterdrücken</small><b>${st.tMin}–${st.tMax}<i> s</i></b></div>
+      </div>
+      <details class="rd"><summary>${rec ? (rec.status === 'good' ? '✓ ' : '→ ') + esc(rec.title) : `Fluss ${fmt(st.fMin)}–${fmt(st.fMax)} g/s ab dem ersten Tropfen`}</summary>${rec ? `<p>${esc(rec.sub)}</p>` : ''}</details>
+    </div>
     ${fields(draft, true)}
-    <button class="btn primary" data-act="saveNew" style="width:100%;margin-top:10px">Shot speichern</button>
+    <div class="savebar"><button class="btn primary" data-act="saveNew">Shot speichern</button></div>
   </div>`;
 
   if (!list.length) return h + (b ? `<div class="card empty"><div class="big">☕</div><b>Noch keine Shots mit ${esc(b.name)}</b>Trag oben deinen ersten Shot ein.</div>` : '');
