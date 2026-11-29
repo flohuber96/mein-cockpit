@@ -37,7 +37,7 @@ const KEY = 'koerper.v1';
 const boot = { rebuilt: false };
 function fresh() {
   return {
-    v: 1, sid: uid(), pains: {}, tests: {}, snaps: [], sessions: [], routines: [], templates: [], rides: [], favs: {}, well: {}, testv: {}, painLog: {},
+    v: 1, sid: uid(), pains: {}, tests: {}, snaps: [], sessions: [], routines: [], templates: [], rides: [], favs: {}, badmv: {}, well: {}, testv: {}, painLog: {},
     settings: { theme: 'auto', rest: 90, sound: true, vib: true, prep: 5, goalK: 2, goalM: 4, goalR: 0, ftp: null },
     active: null, ui: { view: 'home' }
   };
@@ -415,6 +415,9 @@ function actLine(a) {
 const actRow = a => { const l = actLine(a); return `<button class="li" data-act="actOpen" data-k="${a.k}" data-id="${esc(a.x.id)}"><span class="ic">${ACT_ICO[a.k] || '🏃'}</span><span class="bd"><b>${esc(l.n)}</b><small class="clip">${esc(l.s)}</small></span><span class="rt">${fmtDay(a.ts)}</span></button>`; };
 
 /* ───────── Gemeinsame Bausteine ───────── */
+// Favoriten-Stern (eigenes Tipp-Ziel in jeder Übungszeile) und Warnzeichen für fehlerhafte Animationen
+const favStar = id => `<span class="fv${S.favs[id] ? ' on' : ''}" role="button" tabindex="0" data-act="favT" data-id="${id}" aria-label="${S.favs[id] ? 'Favorit entfernen' : 'Als Favorit merken'}">${S.favs[id] ? '★' : '☆'}</span>`;
+const badMark = id => S.badmv && S.badmv[id] ? ' <span class="bad" title="Animation als fehlerhaft markiert">⚠</span>' : '';
 const tierB = (t, sm) => t ? `<span class="tier ${t}${sm ? ' sm' : ''}">${t}</span>` : '';
 const EX_LBL = { mob: 'Mobilisieren', akt: 'Aktivieren', kraft: 'Kräftigen' };
 const EX_ICO = { mob: '🧘', akt: '⚡', kraft: '🏋️' };
@@ -425,7 +428,7 @@ function exRow(id, o) {
   const na = !canDo(id), sub = na ? `⚠️ fehlt: ${missTxt(id)}` : o.sub != null ? o.sub : (e.eq ? e.eq : 'ohne Geräte');
   const t = o.tier === false ? '' : (o.tierOf ? e.tiers[o.tierOf] : e.tier);
   const pic = Moves.has(id) ? `<span class="th" data-mvs="${id}"></span>` : `<span class="ic">${EX_ICO[e.t]}</span>`;
-  return `<button class="li li-ex${na ? ' na' : ''}" data-act="${o.act || 'ex'}" data-id="${id}"${o.attr || ''}><span class="thw">${pic}${t ? tierB(t, true) : ''}</span><span class="bd"><b>${esc(e.n)}</b><small${o.wrap ? '' : ' class="clip"'}>${esc(sub)}</small></span>${o.rt ? `<span class="rt">${o.rt}</span>` : '<span class="go">›</span>'}</button>`;
+  return `<button class="li li-ex${na ? ' na' : ''}" data-act="${o.act || 'ex'}" data-id="${id}"${o.attr || ''}><span class="thw">${pic}${t ? tierB(t, true) : ''}</span><span class="bd"><b>${esc(e.n)}${badMark(id)}</b><small${o.wrap ? '' : ' class="clip"'}>${esc(sub)}</small></span>${o.rt ? `<span class="rt">${o.rt}</span>` : ''}${o.fav === false ? '' : favStar(id)}${o.rt ? '' : '<span class="go">›</span>'}</button>`;
 }
 function ring(size, sw, pct, color, inner) {
   const r = (size - sw) / 2, c = 2 * Math.PI * r, p = Math.max(0, Math.min(1, pct || 0));
@@ -490,8 +493,9 @@ function exSheet(id) {
   const body = `
     <div class="tags" style="margin:0 0 10px"><span class="tag acc">${EX_ICO[e.t]} ${EX_LBL[e.t]}</span>${e.eq ? `<span class="tag">🧰 ${esc(e.eq)}</span>` : '<span class="tag grn">ohne Geräte</span>'}${e.dose && e.dose !== '–' ? `<span class="tag">${esc(e.dose)}</span>` : ''}</div>
     ${!canDo(id) ? (() => { const a = altFor(id); return `<div class="box warn" style="margin-bottom:10px">🧰 Mit deiner Ausrüstung (${esc(GP[gearState().p].n)}) nicht machbar – fehlt: <b>${esc(missTxt(id))}</b>.${a ? ' Gleichwertiger Ersatz:' : ''}</div>${a ? `<div class="card list" style="margin-bottom:10px">${exRow(a, { act: 'exSwap' })}</div>` : ''}`; })() : ''}
-    ${Moves.has(id) ? `<div class="card mvbox" data-mv="${id}"></div>` : ''}
+    ${Moves.has(id) ? `<div class="card mvbox" data-mv="${id}"></div>${mvFlagRow(id)}` : ''}
     <div class="card pad" style="margin-bottom:10px"><div class="sec">So geht’s</div><ol class="ol">${e.how.map(h => `<li>${esc(h)}</li>`).join('')}</ol></div>
+    ${feelBox(e)}
     <div class="card pad" style="margin-bottom:10px"><div class="row" style="align-items:flex-start;gap:12px"><div style="flex:1;min-width:0"><div class="sec">Zielbereich</div><div class="chips">${e.m.map((m, i) => chip(m, i === 0 ? 'pain' : 'syn')).join('')}</div></div>
       <div style="width:120px;flex:none">${bodySVG({ hl: targetHL(e.m), mini: true })}</div></div></div>
     ${e.err ? `<div class="box warn" style="margin-bottom:10px">⚠️ ${esc(e.err)}</div>` : ''}
@@ -503,14 +507,23 @@ function exSheet(id) {
     <div class="stack">
       ${S.active ? `<button class="btn primary" data-act="wAddEx" data-id="${id}">＋ Zum laufenden Workout</button>` : ''}
       ${e.tier !== 'D' && e.tier !== 'C' ? `<button class="btn ${S.active ? 'soft' : 'primary'}" data-act="exTimer" data-id="${id}">⏱ Mit Timer üben (${e.hold} s${e.sides ? ' je Seite' : ''})</button>` : ''}
-      <button class="btn plain" data-act="fav" data-id="${id}">${S.favs[id] ? '★ Favorit entfernen' : '☆ Als Favorit merken'}</button>
+      <button class="btn plain favbtn" data-act="favT" data-id="${id}">${S.favs[id] ? '★ Favorit entfernen' : '☆ Als Favorit merken'}</button>
     </div>`;
-  openSheet({ title: e.n, body });
+  openSheet({ title: e.n, body, right: `<button class="lnk r favtop${S.favs[id] ? ' on' : ''}" data-act="favT" data-id="${id}" aria-label="Favorit">${S.favs[id] ? '★' : '☆'}</button>` });
+}
+// Dosierung und Körpergefühl – für Dehn- und Mobilisationsübungen
+function feelBox(e) {
+  if (e.t !== 'mob') return '';
+  const dose = e.dose && e.dose !== '–' ? e.dose : '', dyn = !!dose && !/\d\s?s\b/.test(dose); // „45 s“ = halten, „8 langsam“ = bewegen
+  return `<div class="card pad" style="margin-bottom:10px"><div class="sec">Dosierung &amp; Gefühl</div><ul class="ul" style="--dot:var(--acc)">
+    <li><b>${dyn ? 'Bewegen' : 'Halten'}:</b> ${esc(dose || e.hold + ' s')}${e.sides && !/Seite/.test(dose) ? ' je Seite' : ''} – im Timer ${e.hold} s${e.sides ? ' je Seite' : ''}</li>
+    <li><b>Spüren sollst du:</b> ${esc(e.m.slice(0, 2).map(nm).join(' und '))}</li>
+    <li><b>Stärke:</b> deutlich spürbar (etwa 5–6 von 10), du kannst ruhig weiteratmen. Beim Ausatmen darfst du etwas tiefer gehen.</li>
+    <li><b>Sofort weniger oder aufhören bei:</b> Stechen, Kribbeln oder Taubheit – Dehnen soll nie weh tun.</li></ul></div>`;
 }
 Object.assign(ACT, {
   ex(el) { exSheet(el.dataset.id); },
   exSwap(el) { closeSheet(); setTimeout(() => exSheet(el.dataset.id), 330); },
-  fav(el) { const id = el.dataset.id; if (S.favs[id]) delete S.favs[id]; else S.favs[id] = 1; save(); el.textContent = S.favs[id] ? '★ Favorit entfernen' : '☆ Als Favorit merken'; toast(S.favs[id] ? 'Als Favorit gemerkt' : 'Favorit entfernt'); },
   st(el) { go('body', { sub: 'map', sel: el.dataset.id, deep: !!(D.M[el.dataset.id] && D.M[el.dataset.id].deep) }); },
   topic(el) { go('body', { sub: 'topics', topic: el.dataset.id }); },
   test(el) {

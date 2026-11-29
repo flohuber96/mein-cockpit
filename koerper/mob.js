@@ -2,7 +2,7 @@
 /* ═══ MOBILITY: Routinen · geführter Player · Tier-Listen · eigene Routinen ═══ */
 
 const getRoutine = id => id === 'r_plan' ? planRoutine() : X.ROUTINES.find(r => r.id === id) || S.routines.find(r => r.id === id) || null;
-const rtSec = r => r.items.reduce((a, [x, sec]) => a + (E[x] ? sec * (E[x].sides ? 2 : 1) + S.settings.prep : 0), 0);
+const rtSec = r => r.items.reduce((a, [x, sec]) => a + (E[x] ? (E[x].sides ? sec * 2 + S.settings.prep + Math.min(3, S.settings.prep) : sec + S.settings.prep) : 0), 0);
 const rtMin = r => Math.max(1, Math.round(rtSec(r) / 60));
 const holdTxt = (x, sec) => `${sec} s${E[x] && E[x].sides ? ' je Seite' : ''}`;
 
@@ -16,16 +16,24 @@ VIEWS.mob = {
   }
 };
 
+const RT_CATS = [['day', 'Kurz & Alltag'], ['sport', 'Training & Rad'], ['body', 'Körperbereiche'], ['relax', 'Entspannung & Schlaf']];
+const RT_DUR = [['all', 'Alle'], ['s', 'bis 5 min'], ['m', '5–10 min'], ['l', 'über 10 min']];
+const durOk = (r, k) => { const m = rtMin(r); return !k || k === 'all' || (k === 's' ? m <= 5 : k === 'm' ? m > 5 && m <= 10 : m > 10); };
 function mRoutines() {
-  const plan = planRoutine();
+  const plan = planRoutine(), dur = ui.mob.dur || 'all';
   const row = r => `<button class="li" data-act="rt" data-id="${esc(r.id)}"><span class="ic">${r.e || '🧘'}</span><span class="bd"><b>${esc(r.n)}</b><small class="clip">${esc(r.d || plural(r.items.length, 'Übung', 'Übungen'))}</small></span><span class="rt">${rtMin(r)} min</span></button>`;
   const rode = S.rides.some(r => dkey(new Date(r.s)) === today());
+  const sect = (title, list) => list.length ? `<div class="section-t">${title}<span class="muted">${list.length}</span></div><div class="card list">${list.map(row).join('')}</div>` : '';
+  const cats = RT_CATS.map(([k, n]) => sect(n, X.ROUTINES.filter(r => r.cat === k && durOk(r, dur)))).join('');
+  const mine = S.routines.filter(r => durOk(r, dur));
   return `
     ${plan ? `<div class="section-t" style="margin-top:6px">Für dich</div><div class="card list">${row(plan)}</div>` : `<div class="card pad" style="margin-bottom:4px"><div class="row"><span style="font-size:28px">🎯</span><span style="flex:1"><b>Persönliche Routine</b><br><span class="small muted">Nach dem Körper-Check stellt die App dir die passenden Übungen zusammen.</span></span></div><button class="btn soft sm" data-act="goCheck" style="margin-top:10px;width:100%">Zum Check</button></div>`}
-    ${rode ? `<div class="section-t">Heute gefahren</div><div class="card list">${row(getRoutine('r_bike'))}</div>` : ''}
-    <div class="section-t">Routinen</div><div class="card list">${X.ROUTINES.map(row).join('')}</div>
-    <div class="section-t">Eigene Routinen<button data-act="rbNew">＋ Neu</button></div>
-    ${S.routines.length ? `<div class="card list">${S.routines.map(row).join('')}</div>` : '<div class="card empty">Stell dir aus allen Dehnübungen deine eigene Routine zusammen.<button class="btn soft sm" data-act="rbNew" style="margin:12px auto 0">＋ Eigene Routine</button></div>'}`;
+    <button class="gencta" data-act="genOpen"><span class="gx">✨</span><span class="bd"><b>Routine zusammenstellen</b><small>Länge und Bereiche wählen – die App stellt sie nach Rangliste und Favoriten zusammen.</small></span><span class="go">›</span></button>
+    <div class="chiprow" style="margin-top:14px">${RT_DUR.map(([k, n]) => `<button class="chip${dur === k ? ' on' : ''}" data-act="mDur" data-v="${k}">${n}</button>`).join('')}</div>
+    ${rode && durOk(getRoutine('r_bike'), dur) ? `<div class="section-t" style="margin-top:6px">Heute gefahren</div><div class="card list">${row(getRoutine('r_bike'))}</div>` : ''}
+    ${cats || (mine.length ? '' : '<div class="card empty"><div class="big">⏱</div>Keine Routine in dieser Länge.<button class="btn soft sm" data-act="mDur" data-v="all" style="margin:12px auto 0">Alle zeigen</button></div>')}
+    <div class="section-t">Eigene Routinen<button data-act="rbNew">＋ Von Hand</button></div>
+    ${mine.length ? `<div class="card list">${mine.map(row).join('')}</div>` : S.routines.length ? '<div class="card empty">Keine eigene Routine in dieser Länge.</div>' : '<div class="card empty">Stell dir deine eigene Routine zusammen – automatisch mit dem Assistenten oder von Hand aus allen Dehnübungen.<button class="btn soft sm" data-act="genOpen" style="margin:12px auto 0">✨ Routine zusammenstellen</button></div>'}`;
 }
 function rtSheet(id) {
   const r = getRoutine(id); if (!r) { toast('Mach zuerst den Körper-Check'); return; }
@@ -136,6 +144,7 @@ function renderPlayer() {
       <div class="ps">${prep ? (st.second ? 'Seite wechseln' : 'Bereit machen') : st.side ? (st.side === 'Links' ? 'Linke' : 'Rechte') + ' Seite' : 'Halten / bewegen'}</div>
       <div class="pn">${esc(e.n)}${st.side ? ` <span class="muted" style="font-size:17px">· ${st.side.toLowerCase()}</span>` : ''}</div>
       ${Moves.has(st.x) ? `<div class="card mvbox big" data-mv="${st.x}"></div>` : ''}
+      ${plTools(st.x)}
       <div class="plrow">${ring(118, 9, 1, prep ? 'var(--run)' : 'var(--acc)', `<div><b id="plT"></b><small>${prep ? 'gleich' : 'Sek.'}</small></div>`)}
         <div class="plinfo"><b>${esc(e.m.slice(0, 2).map(nm).join(' · '))}</b><span>${esc(e.err || '')}</span></div></div>
       <div class="pctl"><button data-act="plPrev" aria-label="Zurück">⏮</button><button class="main" data-act="plPause" id="plPauseB" aria-label="Pause">⏸</button><button data-act="plAdd" aria-label="15 Sekunden länger">+15</button><button data-act="plNext" aria-label="Weiter">⏭</button></div>
@@ -173,7 +182,7 @@ function rbBody() {
     <div class="stack" style="margin-top:12px"><button class="btn soft" data-act="rbPick">＋ Übung hinzufügen</button><button class="btn primary" data-act="rbSave">Routine speichern</button></div>`;
 }
 function rbOpen(r) {
-  rb = r ? { id: r.id, n: r.n, items: r.items.map(i => i.slice()) } : { id: null, n: '', items: [] };
+  rb = r ? { id: r.id, n: r.n, e: r.e, d: r.d, gen: r.gen, items: r.items.map(i => i.slice()) } : { id: null, n: '', items: [] };
   openSheet({ title: r ? 'Routine bearbeiten' : 'Neue Routine', left: 'Abbrechen', body: rbBody(), onClose() { if (!pick) rb = null; } });
 }
 IN.rbName = el => { if (rb) rb.n = el.value; };
@@ -181,6 +190,7 @@ IN.rbName = el => { if (rb) rb.n = el.value; };
 Object.assign(ACT, {
   mSub(el) { ui.mob.sub = el.dataset.v; render(); window.scrollTo(0, 0); },
   mGrp(el) { ui.mob.grp = el.dataset.v; keepScroll(render); },
+  mDur(el) { ui.mob.dur = el.dataset.v; keepScroll(render); },
   rt(el) { rtSheet(el.dataset.id); },
   rtStart(el) { const r = getRoutine(el.dataset.id); if (r) startPlayer(r); },
   exTimer(el) { const e = E[el.dataset.id]; if (e) startPlayer({ id: null, n: e.n, items: [[e.id, e.hold]] }); },
@@ -209,7 +219,7 @@ Object.assign(ACT, {
   rbRm(el) { rb.items.splice(+el.dataset.i, 1); sheetBody(rbBody()); },
   rbSave() {
     if (!rb.items.length) { toast('Füge mindestens eine Übung hinzu'); return; }
-    const r = { id: rb.id || 'c_' + uid(), n: rb.n.trim() || 'Meine Routine', e: '⭐', items: rb.items };
+    const r = { id: rb.id || 'c_' + uid(), n: rb.n.trim() || 'Meine Routine', e: rb.e || '⭐', items: rb.items }; if (rb.d) r.d = rb.d; if (rb.gen) r.gen = rb.gen;
     const i = S.routines.findIndex(x => x.id === r.id);
     if (i >= 0) S.routines[i] = r; else S.routines.push(r);
     save(); closeAllSheets(); render(); toast('Routine gespeichert');

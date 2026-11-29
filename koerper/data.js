@@ -189,6 +189,41 @@ const NEW = {
     how: ['Kniestand, Zehen aufstellen.', 'Gesäß langsam auf die Fersen setzen.', 'Aufrichten und atmen.'],
     err: 'Sehr intensiv – anfangs Hände am Boden lassen.', why: 'Dehnt Zehen und Fußsohle – die Großzehe braucht Streckung zum Abrollen.' },
 
+  // Ergänzungen: Büro/Stuhl, Hände, Hocke, Aufwärmen
+  lizard: { n: 'Eidechse', t: 'mob', dose: '2× 30–45 s je Seite', m: ['iliopsoas', 'adductors', 'hip', 'glute_med'], tiers: { m_hipflex: 'A', m_add: 'B' }, eq: '', hold: 45, sides: 1,
+    how: ['Aus dem Vierfüßlerstand einen Fuß neben die gleichseitige Hand stellen; das hintere Knie bleibt am Boden (Polster darunter).', 'Beide Hände innen neben den vorderen Fuß setzen, Brust Richtung Boden sinken lassen.', 'Vorderes Knie leicht nach außen kippen lassen, hintere Hüfte schwer werden lassen.', 'Ruhig atmen; für mehr Tiefe auf die Unterarme gehen.'],
+    err: 'Das vordere Knie bleibt über dem Fuß und fällt nicht nach innen. Zieht es im Knie statt in der Leiste: Fuß etwas weiter nach außen.', why: 'Der tiefe Ausfallschritt öffnet Hüftbeuger und Adduktoren gleichzeitig und tiefer als der kniende Hüftbeuger-Stretch – die nächste Stufe, wenn der leichtfällt.' },
+  seated_fold: { n: 'Langsitz-Vorbeuge', t: 'mob', dose: '2× 45 s', m: ['hamstrings', 'erector', 'calves'], tiers: { m_post: 'B' }, eq: '', hold: 45,
+    how: ['Auf den Boden setzen, Beine nach vorn gestreckt; ein zusammengerolltes Handtuch unter die Knie legen.', 'Becken nach vorn kippen (Sitzbeinhöcker nach hinten schieben), Brustbein zeigt zu den Zehen.', 'Mit langem Rücken aus der Hüfte nach vorn neigen und die Hände auf Schienbein oder Fuß legen – nur so weit, wie der Rücken lang bleibt.', 'Ruhig ausatmen und mit jedem Atemzug etwas weiter loslassen.'],
+    err: 'Nicht mit rundem Rücken zu den Zehen ziehen – lieber die Knie beugen und die Hände aufs Schienbein legen.', why: 'Einfach und überall machbar. Der Rücken rundet sich aber schnell mit – die liegende Variante mit Band trifft die Hamstrings gezielter.' },
+  knee_to_chest: { n: 'Knie zur Brust', t: 'mob', dose: '2× 30 s je Seite', m: ['glute_max', 'erector', 'lws', 'hip'], tiers: { m_lowback: 'B' }, eq: '', hold: 30, sides: 1,
+    how: ['Rückenlage, Füße aufgestellt, Kreuz bleibt entspannt am Boden.', 'Ein Knie mit beiden Händen sanft Richtung Brust ziehen; das andere Bein bleibt aufgestellt oder liegt lang am Boden.', 'Kopf und Schultern bleiben abgelegt; beim Ausatmen das Becken schwer werden lassen.'],
+    err: 'Nicht reißen. Zwickt es vorn in der Hüfte: Knie etwas nach außen führen oder den Zug verringern.', why: 'Sanft und beruhigend, löst Spannung im Gesäß und unteren Rücken. Wenig spezifisch – gut als Einstieg oder zum Ausklang.' },
+  seated_figure4: { n: 'Sitz-Vierer am Stuhl', t: 'mob', dose: '2× 30–40 s je Seite', m: ['piriformis', 'glute_max', 'hip'], tiers: { m_hiprot: 'B' }, eq: 'Stuhl', hold: 40, sides: 1,
+    how: ['Aufrecht auf der Stuhlkante sitzen, beide Füße am Boden.', 'Einen Knöchel auf das gegenüberliegende Knie legen und den Fuß angezogen halten (schützt das Knie).', 'Mit langem Rücken aus der Hüfte nach vorn neigen, bis es im Gesäß der oberen Seite zieht.', 'Das obere Knie darf mit dem Gewicht des Beins locker nach unten sinken.'],
+    err: 'Zieht es im Knie statt im Gesäß: Fuß näher zum Körper stellen oder weniger weit vorbeugen. Rücken nicht rund machen.', why: 'Die Büro-Version der „Liegenden Vier“ – ohne Matte machbar, dafür etwas weniger intensiv.' },
+  seated_cat_cow: { n: 'Katze-Kuh im Sitzen', t: 'mob', dose: '2× 8–10 langsam', m: ['erector', 'multifidus', 'bws', 'lws'], tiers: { m_lowback: 'B', m_tspine: 'B' }, eq: 'Stuhl', hold: 45,
+    how: ['Aufrecht auf der Stuhlkante sitzen, Füße flach am Boden, Hände auf den Oberschenkeln.', 'Ausatmen: Becken nach hinten kippen, Rücken rund machen, Kinn zur Brust.', 'Einatmen: Becken nach vorn kippen, Brustbein nach vorn-oben schieben, Blick geradeaus.'],
+    err: 'Die Bewegung startet im Becken und läuft durch die Wirbelsäule – nicht nur mit dem Nacken nicken. Schultern bleiben locker.', why: 'Die Katze-Kuh für den Alltag: bewegt die ganze Wirbelsäule und unterbricht langes Sitzen in einer Minute.' },
+  chair_thoracic_ext: { n: 'BWS-Streckung über der Stuhllehne', t: 'mob', dose: '2× 8 langsam', m: ['bws', 'erector', 'pec'], tiers: { m_tspine: 'A' }, eq: 'Stuhl mit Lehne', hold: 45,
+    how: ['Auf einem Stuhl mit Lehne sitzen; die Oberkante der Lehne liegt unter den Schulterblättern.', 'Hände hinter den Kopf legen, Ellbogen zeigen nach vorn, Becken bleibt ruhig.', 'Ausatmen und den Oberkörper über die Lehne nach hinten strecken – nur der obere Rücken bewegt sich.', 'Einatmen, aufrichten; nach einigen Wiederholungen eine Handbreit höher oder tiefer ansetzen.'],
+    err: 'Nicht ins Hohlkreuz kippen: die Rippen bleiben unten, der Bogen kommt aus dem oberen Rücken. Der Kopf wird gestützt, nicht in den Nacken gelegt.', why: 'Ersatz für die Faszienrolle im Büro: bringt die BWS in die Streckung, die sie am Schreibtisch verliert.' },
+  triceps_stretch: { n: 'Trizeps-Dehnung über Kopf', t: 'mob', dose: '2× 30 s je Seite', m: ['triceps', 'lats', 'shoulder'], tiers: { m_shoulder: 'B' }, eq: '', hold: 30, sides: 1,
+    how: ['Aufrecht stehen oder sitzen, einen Arm über den Kopf heben und den Ellbogen beugen – die Hand liegt zwischen den Schulterblättern.', 'Die andere Hand drückt den Ellbogen sanft nach hinten-unten.', 'Rippen unten halten, Blick geradeaus, ruhig atmen.'],
+    err: 'Kein Hohlkreuz und den Kopf nicht nach vorn schieben. Nicht am Ellbogen reißen – ein leichter Druck genügt.', why: 'Dehnt den langen Trizepskopf und den Lat in der Überkopfposition; schnell gemacht und überall möglich.' },
+  ankle_circles: { n: 'Fußkreisen', t: 'mob', dose: '10 langsam je Richtung/Seite', m: ['calves', 'tibialis', 'ankle'], tiers: { m_ankle: 'B' }, eq: '', hold: 40, sides: 1,
+    how: ['Im Stand an Wand oder Stuhllehne festhalten, ein Bein leicht anheben (oder im Sitzen das Bein ausstrecken).', 'Mit dem Fuß einen möglichst großen, langsamen Kreis zeichnen: Zehen nach unten, außen, oben, innen.', 'Nach etwa 10 Kreisen die Richtung wechseln.'],
+    err: 'Das Bein ruhig halten – nur das Sprunggelenk bewegt sich, nicht das Knie.', why: 'Weckt das Sprunggelenk in allen Richtungen, auch nach Stunden in steifen Schuhen. Ergänzt die Knie-zur-Wand-Übung.' },
+  inchworm: { n: 'Raupe (Inchworm)', t: 'mob', dose: '2× 6–8', m: ['hamstrings', 'calves', 'abs', 'shoulder'], tiers: { m_post: 'B' }, eq: '', hold: 45,
+    how: ['Aufrecht stehen, mit leicht gebeugten Knien nach vorn beugen und die Hände auf den Boden legen.', 'Die Hände Schritt für Schritt nach vorn bis in die Liegestützposition laufen lassen.', 'Rumpf anspannen, 1–2 Atemzüge halten.', 'Mit kleinen Schritten die Füße zu den Händen holen und aufrichten.'],
+    err: 'Becken in der Brettposition nicht durchhängen lassen. In der Vorbeuge die Knie beugen, statt den Rücken zu runden.', why: 'Dynamisches Aufwärmen für hintere Kette, Schultern und Rumpf in einem Fluss – ideal vor dem Training.' },
+  prayer_stretch: { n: 'Gebets-Dehnung (Handgelenke)', t: 'mob', dose: '2× 20–30 s', m: ['forearm', 'wrist'], tiers: { m_wrist: 'B' }, eq: '', hold: 30,
+    how: ['Handflächen vor der Brust zusammenlegen, die Ellbogen zeigen nach außen.', 'Die Hände langsam Richtung Bauch absenken, solange Handflächen und Handballen aneinander bleiben.', 'Dort 20–30 s halten und ruhig atmen.'],
+    err: 'Schultern unten lassen. Es soll im Unterarm ziehen, nicht stechen – dann weniger weit absenken.', why: 'Schnelle Entlastung der Handgelenkbeuger nach Maus, Tastatur oder Lenker.' },
+  chest_clasp: { n: 'Brust öffnen – Hände hinter dem Rücken', t: 'mob', dose: '2× 30 s', m: ['pec', 'deltoid', 'biceps'], tiers: { m_shoulder: 'B' }, eq: '', hold: 30,
+    how: ['Aufrecht stehen, die Hände hinter dem Rücken verschränken (oder ein Handtuch breit greifen).', 'Schultern nach hinten-unten ziehen, die gestreckten Arme nach hinten-oben heben, bis es in Brust und vorderer Schulter zieht.', 'Blick geradeaus, Rippen unten halten, ruhig atmen.'],
+    err: 'Kein Hohlkreuz und der Nacken bleibt lang. Wenn die Schultern eng sind: Handtuch mit mehr Abstand greifen.', why: 'Öffnet Brust und vordere Schulter überall, ohne Türrahmen – schwächer als die Türrahmen-Dehnung, dafür immer machbar.' },
+
   // Kraft & Aktivierung
   squat: { n: 'Kniebeuge', t: 'kraft', dose: '3× 5–8', m: ['quads', 'glute_max', 'adductors', 'erector'], tiers: { quads: 'S', glutes: 'A' }, eq: 'Langhantel, Rack', tr: 'wr',
     how: ['Hantel auf dem oberen Rücken, Stand etwas breiter als schulterbreit.', 'Einatmen, Rumpf fest, zwischen die Fersen absinken.', 'Mindestens bis die Oberschenkel waagerecht sind.', 'Über den ganzen Fuß hochdrücken.'],
@@ -312,31 +347,86 @@ Object.values(E).forEach(e => {
   e.tier = e.grp ? e.tiers[e.grp] : null;
 });
 
+/* ── Haltung & Phase (für die automatische Routine-Zusammenstellung) ────────
+   pos: stand · sit · quad (Vierfüßler) · kneel · prone (Bauch) · side · supine (Rücken)
+   ph:  0 = bewegen/aufwärmen · 1 = dehnen/halten · 2 = entspannen/ausklingen */
+const POS = {
+  cat_cow: ['quad', 0], open_book: ['side', 0], thoracic_ext: ['supine', 1], hip_flexor_stretch: ['kneel', 1], couch_stretch: ['kneel', 1], n9090: ['sit', 0],
+  adductor_rockback: ['quad', 0], deep_squat: ['stand', 1], hamstring_floss: ['supine', 0], toe_touch_prog: ['stand', 1], calf_stretch: ['stand', 1], ankle_mob: ['kneel', 0],
+  doorway_pec: ['stand', 1], lat_stretch: ['kneel', 1], neck_stretch: ['sit', 1], side_stretch: ['stand', 1], foam_tfl: ['prone', 1], cross_body: ['stand', 1], dead_hang: ['stand', 1],
+  wrist_mob: ['quad', 0], worlds_greatest: ['stand', 0], pigeon: ['kneel', 1], figure4: ['supine', 1], hip_cars: ['stand', 0], glute_roll: ['sit', 1], frog: ['quad', 1],
+  butterfly: ['sit', 1], cossack: ['stand', 0], happy_baby: ['supine', 2], standing_quad: ['stand', 1], supine_ham: ['supine', 1], down_dog: ['quad', 1], jefferson: ['stand', 1],
+  hurdler: ['sit', 1], bounce_touch: ['stand', 1], child_pose: ['kneel', 2], cobra: ['prone', 1], supine_twist: ['supine', 2], thread_needle: ['quad', 0], quad_rot: ['quad', 0],
+  seated_twist: ['sit', 1], pass_through: ['stand', 0], shoulder_cars: ['stand', 0], sleeper: ['side', 1], neck_cars: ['sit', 0], subocc: ['supine', 2], forearm_stretch: ['stand', 1],
+  plantar_roll: ['stand', 0], toe_sit: ['kneel', 1],
+  lizard: ['kneel', 1], seated_fold: ['sit', 1], knee_to_chest: ['supine', 1], seated_figure4: ['sit', 1], seated_cat_cow: ['sit', 0], chair_thoracic_ext: ['sit', 0],
+  triceps_stretch: ['stand', 1], ankle_circles: ['stand', 0], inchworm: ['stand', 0], prayer_stretch: ['stand', 1], chest_clasp: ['stand', 1],
+  // Aktivieren
+  breathing_9090: ['supine', 2], chin_tuck: ['sit', 1], dead_bug: ['supine', 1], bird_dog: ['quad', 1], glute_bridge: ['supine', 1], clamshell: ['side', 1], wall_slide: ['stand', 1],
+  scap_pushup: ['prone', 1], band_pull_apart: ['stand', 1], prone_ytw: ['prone', 1], short_foot: ['stand', 1], tibialis_raise: ['stand', 1], mcgill_curl: ['supine', 1],
+  single_leg_balance: ['stand', 1], neck_iso: ['sit', 1]
+};
+Object.keys(POS).forEach(id => { if (E[id]) { E[id].pos = POS[id][0]; E[id].ph = POS[id][1]; } });
+
 /* ── Dehn- und Mobility-Routinen ─────────────────────────────────────────── */
 // items: [Übung, Sekunden (je Seite bei seitigen Übungen)]
 const ROUTINES = [
-  { id: 'r_bike', n: 'Nach dem Radfahren', e: '🚴', min: 10, d: 'Öffnet alles, was im Sattel kurz wird: Hüftbeuger, Oberschenkel, Brust, BWS.',
+  { id: 'r_bike', cat: 'sport', n: 'Nach dem Radfahren', e: '🚴', min: 10, d: 'Öffnet alles, was im Sattel kurz wird: Hüftbeuger, Oberschenkel, Brust, BWS.',
     items: [['couch_stretch', 60], ['hip_flexor_stretch', 45], ['figure4', 45], ['supine_ham', 40], ['calf_stretch', 40], ['thoracic_ext', 75], ['doorway_pec', 40], ['neck_stretch', 25]] },
-  { id: 'r_morning', n: 'Morgen-Mobility', e: '🌅', min: 7, d: 'Einmal alle Gelenke durchbewegen – wach und geschmeidig in den Tag.',
+  { id: 'r_morning', cat: 'day', n: 'Morgen-Mobility', e: '🌅', min: 7, d: 'Einmal alle Gelenke durchbewegen – wach und geschmeidig in den Tag.',
     items: [['cat_cow', 50], ['worlds_greatest', 40], ['quad_rot', 30], ['deep_squat', 50], ['down_dog', 40], ['shoulder_cars', 25], ['neck_cars', 40]] },
-  { id: 'r_hip', n: 'Hüfte öffnen', e: '🔓', min: 12, d: 'Beugung, Streckung und Rotation – für eine Hüfte, die mehr kann als treten.',
+  { id: 'r_hip', cat: 'body', n: 'Hüfte öffnen', e: '🔓', min: 12, d: 'Beugung, Streckung und Rotation – für eine Hüfte, die mehr kann als treten.',
     items: [['hip_cars', 35], ['n9090', 60], ['hip_flexor_stretch', 60], ['adductor_rockback', 40], ['frog', 60], ['pigeon', 60], ['deep_squat', 60]] },
-  { id: 'r_back', n: 'Unterer Rücken entlasten', e: '🔻', min: 9, d: 'Sanft bewegen, Hüfte freimachen, Rumpf anschalten. Auch an Tagen mit Beschwerden geeignet.',
+  { id: 'r_back', cat: 'body', n: 'Unterer Rücken entlasten', e: '🔻', min: 9, d: 'Sanft bewegen, Hüfte freimachen, Rumpf anschalten. Auch an Tagen mit Beschwerden geeignet.',
     items: [['breathing_9090', 75], ['cat_cow', 50], ['child_pose', 50], ['cobra', 40], ['figure4', 40], ['hip_flexor_stretch', 45], ['open_book', 35], ['dead_bug', 60]] },
-  { id: 'r_shoulder', n: 'Schulter & BWS', e: '🪽', min: 9, d: 'Brust auf, Brustwirbelsäule beweglich, Schulterblätter aktiv.',
+  { id: 'r_shoulder', cat: 'body', n: 'Schulter & BWS', e: '🪽', min: 9, d: 'Brust auf, Brustwirbelsäule beweglich, Schulterblätter aktiv.',
     items: [['thoracic_ext', 75], ['open_book', 40], ['thread_needle', 35], ['doorway_pec', 45], ['lat_stretch', 50], ['pass_through', 40], ['wall_slide', 50]] },
-  { id: 'r_post', n: 'Hintere Kette', e: '⛓️', min: 9, d: 'Von der Fußsohle bis zum Rücken – für eine freie Vorbeuge.',
+  { id: 'r_post', cat: 'body', n: 'Hintere Kette', e: '⛓️', min: 9, d: 'Von der Fußsohle bis zum Rücken – für eine freie Vorbeuge.',
     items: [['plantar_roll', 40], ['calf_stretch', 45], ['hamstring_floss', 40], ['supine_ham', 45], ['down_dog', 45], ['toe_touch_prog', 60], ['child_pose', 45]] },
-  { id: 'r_desk', n: 'Schreibtisch-Pause', e: '💻', min: 5, d: 'Fünf Minuten im Büro, ohne Matte: Nacken, Brust, BWS, Hüfte.',
+  { id: 'r_desk', cat: 'day', n: 'Schreibtisch-Pause', e: '💻', min: 5, d: 'Fünf Minuten im Büro, ohne Matte: Nacken, Brust, BWS, Hüfte.',
     items: [['chin_tuck', 40], ['neck_stretch', 25], ['seated_twist', 25], ['doorway_pec', 30], ['standing_quad', 25], ['shoulder_cars', 20]] },
-  { id: 'r_evening', n: 'Abends runterkommen', e: '🌙', min: 9, d: 'Lange, ruhige Positionen und tiefe Atmung – bereitet auf den Schlaf vor.',
+  { id: 'r_evening', cat: 'relax', n: 'Abends runterkommen', e: '🌙', min: 9, d: 'Lange, ruhige Positionen und tiefe Atmung – bereitet auf den Schlaf vor.',
     items: [['breathing_9090', 90], ['child_pose', 60], ['figure4', 50], ['supine_twist', 45], ['happy_baby', 50], ['subocc', 60]] },
-  { id: 'r_warmup', n: 'Aufwärmen vor dem Krafttraining', e: '🔥', min: 6, d: 'Beweglich machen und die wichtigsten Muskeln aufwecken.',
+  { id: 'r_warmup', cat: 'sport', n: 'Aufwärmen vor dem Krafttraining', e: '🔥', min: 6, d: 'Beweglich machen und die wichtigsten Muskeln aufwecken.',
     items: [['cat_cow', 40], ['worlds_greatest', 35], ['deep_squat', 40], ['glute_bridge', 45], ['band_pull_apart', 35], ['dead_bug', 45]] },
-  { id: 'r_ankle', n: 'Sprunggelenk & Fuß', e: '🦶', min: 7, d: 'Mehr Dorsalflexion und ein waches Fußgewölbe.',
+  { id: 'r_ankle', cat: 'body', n: 'Sprunggelenk & Fuß', e: '🦶', min: 7, d: 'Mehr Dorsalflexion und ein waches Fußgewölbe.',
     items: [['plantar_roll', 40], ['ankle_mob', 45], ['calf_stretch', 45], ['toe_sit', 35], ['short_foot', 35], ['tibialis_raise', 40]] },
-  { id: 'r_neck', n: 'Nacken & Kopf frei', e: '🧠', min: 6, d: 'Gegen Verspannung nach Bildschirm oder langer Ausfahrt.',
-    items: [['subocc', 60], ['neck_cars', 40], ['neck_stretch', 30], ['chin_tuck', 45], ['doorway_pec', 35], ['thoracic_ext', 60]] }
+  { id: 'r_neck', cat: 'body', n: 'Nacken & Kopf frei', e: '🧠', min: 6, d: 'Gegen Verspannung nach Bildschirm oder langer Ausfahrt.',
+    items: [['subocc', 60], ['neck_cars', 40], ['neck_stretch', 30], ['chin_tuck', 45], ['doorway_pec', 35], ['thoracic_ext', 60]] },
+
+  /* Kurz & Alltag */
+  { id: 'r_reset3', cat: 'day', n: '3-Minuten-Reset', e: '⚡', d: 'Wenn wenig Zeit ist: Wirbelsäule, Hüfte und Schultern einmal durchbewegen. Ohne Geräte.',
+    items: [['cat_cow', 35], ['worlds_greatest', 25], ['deep_squat', 35], ['shoulder_cars', 20]] },
+  { id: 'r_stand', cat: 'day', n: 'Im Stehen – ohne Matte', e: '🧍', d: 'Komplett im Stehen: Nacken, Brust, Schultern, Hüfte, Waden. Passt in jede Pause und jedes Hotelzimmer.',
+    items: [['chest_clasp', 30], ['triceps_stretch', 25], ['side_stretch', 30], ['hip_cars', 25], ['standing_quad', 30], ['calf_stretch', 35], ['ankle_circles', 20]] },
+  { id: 'r_travel', cat: 'day', n: 'Reise & langes Sitzen', e: '✈️', d: 'Für Flug, Zug und Autofahrt: Rücken, Gesäß und Füße wieder in Bewegung – im Sitzen mit einem Stuhl.',
+    items: [['seated_cat_cow', 40], ['chair_thoracic_ext', 40], ['seated_twist', 25], ['seated_figure4', 30], ['neck_stretch', 25], ['ankle_circles', 20], ['prayer_stretch', 25]] },
+  { id: 'r_sleep5', cat: 'relax', n: '5-Minuten-Gute-Nacht', e: '😴', d: 'Fünf ruhige Minuten im Liegen: Atmung, Rücken, Hüfte – zum Runterfahren vor dem Schlaf.',
+    items: [['breathing_9090', 60], ['knee_to_chest', 30], ['figure4', 30], ['supine_twist', 30], ['child_pose', 40]] },
+
+  /* Training & Rad */
+  { id: 'r_prebike', cat: 'sport', n: 'Vor der Ausfahrt', e: '🚴', d: 'Dynamisch aufwecken, was beim Treten gebraucht wird: Hüfte, Gesäß, hintere Kette. Keine langen Dehnungen davor.',
+    items: [['cat_cow', 30], ['hip_cars', 25], ['worlds_greatest', 25], ['inchworm', 40], ['deep_squat', 30], ['thoracic_ext', 45]] },
+  { id: 'r_aftergym', cat: 'sport', n: 'Nach dem Krafttraining', e: '🏋️', d: 'Herunterfahren und die beanspruchten Bereiche lang machen – Beine, Rücken, Brust.',
+    items: [['couch_stretch', 45], ['figure4', 40], ['supine_ham', 40], ['calf_stretch', 35], ['doorway_pec', 35], ['lat_stretch', 40], ['child_pose', 45]] },
+  { id: 'r_runner', cat: 'sport', n: 'Nach Laufen & Wandern', e: '🥾', d: 'Wade, Oberschenkel, Hüfte und Fuß nach langer Belastung geschmeidig machen.',
+    items: [['plantar_roll', 40], ['calf_stretch', 40], ['standing_quad', 30], ['hip_flexor_stretch', 40], ['figure4', 40], ['supine_ham', 40], ['child_pose', 35]] },
+  { id: 'r_hang', cat: 'sport', n: 'Schultern hängen lassen', e: '🪢', d: 'Mit Klimmzugstange: Hängen, Schulterkreise und Lat öffnen. Ohne Stange tauscht die App passend aus.',
+    items: [['dead_hang', 30], ['shoulder_cars', 20], ['pass_through', 40], ['lat_stretch', 40], ['cross_body', 30], ['doorway_pec', 35]] },
+
+  /* Körperbereiche */
+  { id: 'r_hipflexor', cat: 'body', n: 'Hüftbeuger-Fokus', e: '🔥', d: 'Gegen das Zusammenfalten durch Sitzen und Sattel: Hüftbeuger in drei Winkeln, dann Gesäß aktiv.',
+    items: [['hip_flexor_stretch', 50], ['couch_stretch', 50], ['lizard', 40], ['worlds_greatest', 30], ['standing_quad', 30], ['cobra', 40]] },
+  { id: 'r_squat', cat: 'body', n: 'Tiefe Hocke freimachen', e: '🏕️', d: 'Sprunggelenk, Adduktoren und Hüfte – die drei Bremsen der tiefen Hocke nacheinander lösen.',
+    items: [['ankle_mob', 40], ['calf_stretch', 40], ['cossack', 40], ['frog', 60], ['butterfly', 45], ['deep_squat', 60]] },
+  { id: 'r_spine', cat: 'body', n: 'Wirbelsäulen-Flow', e: '🌊', d: 'Beugen, strecken, drehen: die ganze Wirbelsäule in allen Richtungen bewegen.',
+    items: [['cat_cow', 45], ['thread_needle', 35], ['quad_rot', 35], ['open_book', 40], ['cobra', 40], ['child_pose', 45], ['supine_twist', 40]] },
+  { id: 'r_upper', cat: 'body', n: 'Oberkörper-Reset', e: '🙆', d: 'Brust, Schultern, Nacken und Arme nach Bildschirm oder Lenker wieder frei machen.',
+    items: [['chest_clasp', 30], ['doorway_pec', 40], ['cross_body', 30], ['triceps_stretch', 30], ['thoracic_ext', 60], ['neck_stretch', 30], ['forearm_stretch', 30]] },
+  { id: 'r_hand', cat: 'body', n: 'Hände & Unterarme', e: '✋', d: 'Nach Maus, Tastatur oder Lenker: Handgelenke und Unterarme entlasten.',
+    items: [['wrist_mob', 45], ['forearm_stretch', 35], ['prayer_stretch', 25], ['dead_hang', 20], ['cross_body', 25], ['triceps_stretch', 25]] },
+  { id: 'r_full20', cat: 'body', n: 'Ganzkörper-Session', e: '🌍', d: 'Lange Einheit für einen freien Abend oder das Wochenende – jeder Bereich einmal gründlich.',
+    items: [['cat_cow', 45], ['worlds_greatest', 40], ['hip_flexor_stretch', 50], ['couch_stretch', 50], ['pigeon', 50], ['frog', 55], ['supine_ham', 45], ['calf_stretch', 40], ['open_book', 40], ['thoracic_ext', 70], ['doorway_pec', 40], ['lat_stretch', 45], ['neck_stretch', 30], ['child_pose', 55]] }
 ];
 
 /* ── Trainingsvorlagen ───────────────────────────────────────────────────── */

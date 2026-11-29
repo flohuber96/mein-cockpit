@@ -72,7 +72,7 @@ function settingsBody() {
   const tg = (k, lbl, off) => { const on = off ? s[k] === true : s[k] !== false; return `<div class="setting"><span class="lbl">${lbl}</span><div class="seg sm"><button data-act="setTog" data-k="${k}" data-v="1" class="${on ? 'on' : ''}">An</button><button data-act="setTog" data-k="${k}" data-v="0" class="${on ? '' : 'on'}">Aus</button></div></div>`; };
   return `<div class="section-t" style="margin-top:4px">Wochenziele</div><div class="card">${st('goalK', '🏋️ Krafteinheiten', s.goalK, '×', 1)}${st('goalM', '🧘 Mobility-Einheiten', s.goalM, '×', 1)}${st('goalR', '🚴 Radstunden', num(s.goalR || 0), 'h', 0.5)}</div>
     <div class="section-t">Timer</div><div class="card">${st('rest', 'Satzpause', s.rest, 's', 15)}${st('prep', 'Vorlauf im Player', s.prep, 's', 1)}${tg('sound', 'Signalton')}${canSpeak() ? tg('voice', 'Ansage in Routinen', true) : ''}${tg('vib', 'Vibration')}</div>
-    <div class="section-t">Training</div><div class="card menu"><button data-act="gear"><span class="ico">🧰</span>Meine Ausrüstung<span class="muted" style="margin-left:auto;font-size:14px">${esc(GP[gearState().p].n)} ›</span></button></div>
+    <div class="section-t">Training</div><div class="card menu"><button data-act="gear"><span class="ico">🧰</span>Meine Ausrüstung<span class="muted" style="margin-left:auto;font-size:14px">${esc(GP[gearState().p].n)} ›</span></button><button data-act="mvList"><span class="ico">⚠️</span>Gemeldete Animationen<span class="muted" style="margin-left:auto;font-size:14px">${badIds().length || 'keine'} ›</span></button></div>
     <div class="section-t">Darstellung</div><div class="card"><div class="setting"><span class="lbl">Design</span><div class="seg sm">${[['auto', 'Auto'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, n]) => `<button data-act="setTheme" data-v="${k}" class="${s.theme === k ? 'on' : ''}">${n}</button>`).join('')}</div></div></div>
     ${window.Cloud ? Cloud.section() : ''}
     <div class="section-t">Daten</div>
@@ -86,7 +86,7 @@ function askText(title, label, value, onOk) {
   pending.ask = onOk;
 }
 const bulkOk = () => { if (window.Cloud && Cloud.allowBulkDelete) Cloud.allowBulkDelete(); }; // gewollte Massenlöschung ankündigen
-const exportData = () => { const o = {}; ['v', 'sid', 'pains', 'painLog', 'tests', 'testv', 'snaps', 'sessions', 'routines', 'templates', 'rides', 'favs', 'well', 'gear', 'plan', 'settings'].forEach(k => { o[k] = S[k]; }); return o; };
+const exportData = () => { const o = {}; ['v', 'sid', 'pains', 'painLog', 'tests', 'testv', 'snaps', 'sessions', 'routines', 'templates', 'rides', 'favs', 'badmv', 'well', 'gear', 'plan', 'settings'].forEach(k => { o[k] = S[k]; }); return o; };
 document.addEventListener('change', e => {
   if (e.target.id !== 'impFile' || !e.target.files[0]) return;
   const fr = new FileReader();
@@ -148,6 +148,7 @@ if (window.Cloud) Cloud.init({
     m.testv = { kind: 'testv', data: S.testv || {}, soft: !Object.keys(S.testv || {}).length };
     for (const id of Object.keys(S.painLog || {})) m['q:' + id] = { kind: 'plog', data: S.painLog[id] };
     m.favs = { kind: 'favs', data: S.favs, soft: !Object.keys(S.favs).length };
+    m.badmv = { kind: 'badmv', data: S.badmv || {}, soft: !Object.keys(S.badmv || {}).length };
     m.plan = { kind: 'plan', data: { days: planDays(), since: S.plan.since || null }, soft: !planOn() };
     const g = gearState(); m.gear = { kind: 'gear', data: g, soft: g.p === 'all' && JSON.stringify(g.sets) === JSON.stringify(X.GEAR_PRESETS) };
     const st = {}, def = fresh().settings; SYNC_SET.forEach(k => { st[k] = S.settings[k]; });
@@ -164,6 +165,7 @@ if (window.Cloud) Cloud.init({
     else if (r.kind === 'testv') S.testv = r.deleted ? {} : (r.data || {});
     else if (r.kind === 'plog') { S.painLog = S.painLog || {}; if (r.deleted) delete S.painLog[r.id.slice(2)]; else if (Array.isArray(r.data)) S.painLog[r.id.slice(2)] = r.data; }
     else if (r.kind === 'favs') S.favs = r.deleted ? {} : (r.data || {});
+    else if (r.kind === 'badmv') S.badmv = r.deleted ? {} : (r.data || {});
     else if (r.kind === 'gear' && r.data && !r.deleted && r.data.sets) S.gear = r.data;
     else if (r.kind === 'plan' && r.data && !r.deleted && Array.isArray(r.data.days)) S.plan = r.data;
     else if (r.kind === 'settings' && r.data && !r.deleted) Object.assign(S.settings, r.data);
