@@ -192,7 +192,7 @@ function confirmSheet(text, okLabel, onOk) {
 // Erfasst wird nur die Uhrzeit (kein Timer, keine Dauer).
 function newDraft(day) {
   const main = !day;
-  return { id: null, day: day || dkey(new Date()), von: '', vonSet: !main, feed: true, side: [], ml: 90,
+  return { id: null, day: day || dkey(new Date()), von: '', vonSet: !main, feed: true, side: [], ml: 0,
     how: null, pu: null, wa: null, st: null, poo: false, pee: false, note: '', mix: false, e: null, old: [], pristine: main };
 }
 let F = newDraft(), E = null;
