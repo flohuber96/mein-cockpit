@@ -27,11 +27,17 @@ a{color:inherit;text-decoration:none}
 .hero h1{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media (min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.app{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);transition:transform .12s}
+.app{position:relative;border-radius:var(--r);background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);transition:transform .12s}
 .app:active{transform:scale(.97)}
+.app .open{display:flex;flex-direction:column;gap:12px;padding:16px;height:100%}
 .app img{width:60px;height:60px;border-radius:15px}
 .app b{display:block;font-size:17px;font-weight:750;letter-spacing:-.01em}
-.app span{display:block;font-size:13px;color:var(--t2);line-height:1.35;margin-top:2px}
+.app b i{font-style:normal;font-weight:700;font-size:13px;color:var(--acc-t);white-space:nowrap}
+.app .d{display:block;font-size:13px;color:var(--t2);line-height:1.35;margin-top:2px}
+.app .hist{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--acc-soft);color:var(--acc-t);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.app .hist svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.app .hist::after{content:"";position:absolute;inset:-6px}
+.app .ext{font-size:12px;color:var(--t3);font-weight:600;margin-left:4px}
 .sec{margin:26px 4px 8px;font-size:12px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--t3)}
 .tip{padding:14px 16px;border-radius:var(--r);background:var(--hi);color:var(--hi-t);font-size:14px;line-height:1.45}
 .tip b{font-weight:750}
@@ -46,21 +52,40 @@ a{color:inherit;text-decoration:none}
     <div><small id="today"></small><h1 id="hello">Mein Cockpit</h1></div>
   </header>
 
-  <nav class="grid" aria-label="Apps">
-    <a class="app" href="essen/"><img src="essen/icon-192.png" alt=""><div><b>Haushalt</b><span>Essensplan, Rezepte, Einkauf, Routinen &amp; To-dos</span></div></a>
-    <a class="app" href="baby/"><img src="baby/icon-192.png" alt=""><div><b>Baby</b><span>Fläschchen, Windeln und Statistik</span></div></a>
-    <a class="app" href="hund/"><img src="hund/icon-192.png" alt=""><div><b>Hund</b><span>Tagesplan, Übungen, Gassi &amp; Wissen</span></div></a>
-    <a class="app" href="koerper/"><img src="koerper/icon-192.png" alt=""><div><b>Körper</b><span>Tagesform, Beschwerden, Kraft, Mobility &amp; Rad</span></div></a>
-    <a class="app" href="kaffee/"><img src="kaffee/icon-192.png" alt=""><div><b>Kaffee</b><span>Espresso-Shots tracken &amp; einstellen</span></div></a>
-    <a class="app" href="hochzeit/"><img src="hochzeit/icon-192.png" alt=""><div><b>Hochzeit</b><span>Gäste, Locations, Unterkünfte &amp; Anfragen</span></div></a>
-  </nav>
+  <div class="sec" style="margin-top:0">Apps</div>
+  <nav class="grid" id="apps" aria-label="Apps"></nav>
 
   <div class="sec">Tipp</div>
-  <p class="tip"><b>Aufs iPhone holen:</b> Diese Seite in Safari öffnen → Teilen → „Zum Home-Bildschirm“. Von hier aus erreichst du alle Apps; in jeder App führt das Kachel-Symbol oben links zurück.</p>
+  <p class="tip"><b>Aufs iPhone holen:</b> Diese Seite in Safari öffnen → Teilen → „Zum Home-Bildschirm“. Hier unter „Apps“ erreichst du alle Apps; in jeder App führt das Kachel-Symbol oben links zurück. Der Uhr-Knopf an einer Kachel (und die Version oben in jeder App) zeigt den Update-Verlauf.</p>
 
   <div class="palette" aria-hidden="true"><i style="background:#D0F1BF"></i><i style="background:#B6D7B9"></i><i style="background:#9ABD97"></i><i style="background:#646536"></i><i style="background:#483D03"></i></div>
 </main>
+<script src="shared/apps.js"></script>
+<script src="shared/appinfo.js" data-home></script>
 <script>
+  // Apps-Kacheln aus der zentralen Liste (shared/apps.js) – neue Apps erscheinen automatisch
+  (function () {
+    var nav = document.getElementById('apps'), A = window.CockpitApps;
+    if (!nav || !A) return;
+    var clock = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+    A.list().forEach(function (a) {
+      var ext = !a.path, href = a.path || a.url;
+      var card = document.createElement('div'); card.className = 'app';
+      var link = document.createElement('a'); link.className = 'open'; link.href = href;
+      if (ext) { link.target = '_blank'; link.rel = 'noopener'; }
+      var img = document.createElement('img'); img.alt = ''; img.src = a.icon || (a.path + 'icon-192.png');
+      var box = document.createElement('div');
+      var b = document.createElement('b'); b.appendChild(document.createTextNode(a.name + ' '));
+      var v = document.createElement('i'); v.textContent = 'v' + A.version(a.id); b.appendChild(v);
+      if (ext) { var x = document.createElement('span'); x.className = 'ext'; x.textContent = '↗'; b.appendChild(x); }
+      var d = document.createElement('span'); d.className = 'd'; d.textContent = a.desc || '';
+      box.appendChild(b); box.appendChild(d); link.appendChild(img); link.appendChild(box);
+      var h = document.createElement('button'); h.type = 'button'; h.className = 'hist'; h.innerHTML = clock;
+      h.setAttribute('aria-label', 'Update-Verlauf ' + a.name); h.title = 'Update-Verlauf';
+      h.addEventListener('click', function () { CockpitInfo.open(a.id); });
+      card.appendChild(link); card.appendChild(h); nav.appendChild(card);
+    });
+  })();
   // Begrüßung nach Tageszeit
   (function () {
     var d = new Date(), h = d.getHours();

@@ -1,6 +1,6 @@
 // Offline-Cache für die Hochzeits-App. Bei Änderungen VERSION erhöhen.
-const VERSION = 'hochzeit-v1';
-const FILES = ['./', 'index.html', 'app.css', 'app.js', 'seed.js', '../shared/cloud.js', '../shared/ui.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const VERSION = 'hochzeit-v2';
+const FILES = ['./', 'index.html', 'app.css', 'app.js', 'seed.js', '../shared/cloud.js', '../shared/apps.js', '../shared/appinfo.js', '../shared/ui.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION)

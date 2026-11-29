@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Kaffee-Logbuch</title>
+<title>Kaffee-Logbuch v2.6</title>
 <meta name="description" content="Espresso-Shots tracken, Rezepte vergleichen und Empfehlungen zum Einstellen bekommen.">
 <meta name="theme-color" content="#eef4e7">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -23,7 +23,7 @@
 <body>
 <noscript><p style="padding:24px;font:16px sans-serif">Das Kaffee-Logbuch braucht JavaScript.</p></noscript>
 <header class="top">
-  <a class="cockpit-btn" href="../" aria-label="Zum Cockpit" title="Zum Cockpit"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></a>
+  <a class="cockpit-btn" href="../" aria-label="Alle Apps" title="Alle Apps"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></a>
   <div class="ttl"><h1 id="title">Kaffee</h1><small id="sub"></small></div>
   <div id="hact" class="hact"></div>
   <button class="gear-btn" data-act="tab" data-view="settings" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -47,6 +47,8 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="../shared/cloud.js"></script>
+<script src="../shared/apps.js"></script>
+<script src="../shared/appinfo.js" data-app="kaffee"></script>
 <script src="advice.js"></script>
 <script src="charts.js"></script>
 <script src="wissen.js"></script>

@@ -1,7 +1,7 @@
 // Offline-Cache für die Cockpit-Übersicht. Bei Änderungen VERSION erhöhen.
 // Die Apps in den Unterordnern haben eigene Service Worker (genauerer Scope gewinnt).
-const VERSION = 'cockpit-v3';
-const FILES = ['./', 'index.html', 'shared/ui.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
+const VERSION = 'cockpit-v4';
+const FILES = ['./', 'index.html', 'shared/ui.css', 'shared/apps.js', 'shared/appinfo.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'essen/icon-192.png', 'baby/icon-192.png', 'hund/icon-192.png', 'koerper/icon-192.png', 'kaffee/icon-192.png', 'hochzeit/icon-192.png'];
 
 self.addEventListener('install', e => {
