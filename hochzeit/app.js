@@ -21,8 +21,12 @@ const dLong = iso => new Date(iso + 'T12:00:00').toLocaleDateString('de-DE', { w
 const TIERS = [['core', 'Fest', 'Fest eingeplant'], ['opt', 'Optional', 'Optional'], ['sta', 'Standesamt', 'Optional · nur Standesamt']];
 const RSVP = [['offen', 'Offen', '?'], ['zu', 'Zugesagt', '✓'], ['ab', 'Abgesagt', '✗']];
 const PTYPE = [['venue', 'Location', '🏛️'], ['stay', 'Unterkunft', '🛏️'], ['civil', 'Standesamt', '💍'], ['other', 'Sonstiges', '📌']];
-const PSTAT = [['idee', 'Idee', '💡'], ['angefragt', 'Angefragt', '📨'], ['antwort', 'Antwort da', '📬'], ['reserviert', 'Reserviert', '🔖'], ['gebucht', 'Gebucht', '✅'], ['abgesagt', 'Abgesagt', '✗']];
-const RANK = ['gebucht', 'reserviert', 'antwort', 'angefragt', 'idee', 'abgesagt']; // Reihenfolge bei „Sortieren: Status“
+const PSTAT = [['idee', 'Idee', '💡'], ['angefragt', 'Angefragt', '📨'], ['antwort', 'Angebot da', '📬'], ['besichtigung', 'Besichtigung', '👀'], ['reserviert', 'Reserviert', '🔖'], ['gebucht', 'Gebucht', '✅'], ['abgesagt', 'Absage erhalten', '✗'], ['raus', 'Aussortiert', '🚫']];
+const RANK = ['gebucht', 'reserviert', 'besichtigung', 'antwort', 'angefragt', 'idee', 'abgesagt', 'raus']; // Reihenfolge bei „Sortieren: Status“
+const isOut = p => p.status === 'abgesagt' || p.status === 'raus';   // Ort ist aus dem Rennen
+// Hauptinfo-Schnellwahl: '-' = Nachteil (rot), '+' = Vorteil (grün)
+const TAGS = [['klein', 'Zu klein', '-'], ['weit', 'Zu weit weg', '-'], ['haesslich', 'Nicht schön genug', '-'], ['teuer', 'Zu teuer', '-'], ['keinbett', 'Zu wenig Betten', '-'], ['keineantwort', 'Keine Antwort', '-'],
+  ['top', 'Traumlage', '+'], ['passt', 'Passt gut', '+'], ['preis', 'Faire Preise', '+'], ['platz', 'Viel Platz', '+']];
 const PPLURAL = { venue: 'Locations', stay: 'Unterkünfte', civil: 'Standesamt', other: 'Sonstiges' };
 const UNITS = [['total', 'pauschal'], ['person', 'pro Person'], ['night', 'pro Nacht'], ['pn', 'pro Person/Nacht']];
 const SCEN = [['core', 'Nur Fest'], ['opt', '+ Optional'], ['all', '+ Standesamt']];
@@ -34,7 +38,7 @@ function fresh() {
   return {
     v: 1, guests: [], places: [], tasks: [], seen: [],
     settings: { theme: 'auto', fee: 'Fee', flo: 'Flo', date: '', civil: '', budget: '', scen: 'opt', oA: 'Ampfing', oB: 'Nürtingen' },
-    ui: { view: 'home', gSide: 'all', gTier: 'all', q: '', pType: 'all', pSort: 'status' },
+    ui: { view: 'home', gSide: 'all', gTier: 'all', q: '', pType: 'all', pSort: 'rank' },
   };
 }
 function migrate(s) {
@@ -85,7 +89,7 @@ const placeById = id => S.places.find(p => p.id === id);
 const sideName = s => s === 'fee' ? T().fee : s === 'flo' ? T().flo : 'Brautpaar';
 const inScen = g => T().scen === 'all' || (T().scen === 'opt' ? g.tier !== 'sta' : g.tier === 'core');
 const needers = () => S.guests.filter(g => g.rsvp !== 'ab' && inScen(g));      // Personen, die im gewählten Szenario kommen
-const stays = () => S.places.filter(p => p.type === 'stay' && p.status !== 'abgesagt');
+const stays = () => S.places.filter(p => p.type === 'stay' && !isOut(p));
 const assigned = p => needers().filter(g => g.stay === p.id);
 const free = p => (p.capacity || 0) - assigned(p).length;
 function estimate(p) {
@@ -165,6 +169,8 @@ function confirmSheet(text, okLabel, onOk) {
 const chips = (list, cur, act, extra = '') => `<div class="chiprow">${list.map(([k, l]) => `<button class="chip${cur === k ? ' on' : ''}" data-act="${act}" data-v="${k}" ${extra}>${esc(l)}</button>`).join('')}</div>`;
 const seg = (f, cur, list) => `<div class="seg">${list.map(([k, l]) => `<button type="button" class="${cur === k ? 'on' : ''}" data-act="set" data-f="${f}" data-v="${k}">${esc(l)}</button>`).join('')}</div>`;
 const rsvpBadge = g => `<span class="rs ${g.rsvp}">${lab(RSVP, g.rsvp, 2)} ${lab(RSVP, g.rsvp)}</span>`;
+const rankBadge = p => p.rank ? `<span class="rk ${p.rank <= 3 ? 'lo' : p.rank <= 5 ? 'mid' : p.rank <= 7 ? 'ok' : 'hi'}" title="Ranking">${p.rank}<small>/10</small></span>` : '';
+const tagPills = p => (p.tags || []).map(k => { const t = TAGS.find(x => x[0] === k); return t ? `<span class="tg ${t[2] === '+' ? 'pos' : 'neg'}">${esc(t[1])}</span>` : ''; }).join('');
 const statBadge = p => `<span class="pst st-${p.status}">${lab(PSTAT, p.status, 2)} ${lab(PSTAT, p.status)}</span>`;
 const bar = (used, cap) => {
   const pct = cap > 0 ? Math.min(100, used / cap * 100) : (used ? 100 : 0);
@@ -205,9 +211,10 @@ function vHome() {
   const own = needers().filter(g => g.stay === 'own').length;
   const bed = need - own, gap = bed - mainCap;
   const fixed = S.places.filter(p => ['reserviert', 'gebucht'].includes(p.status)).reduce((a, p) => a + (estimate(p) || 0), 0);
-  const favs = S.places.filter(p => p.fav && !['reserviert', 'gebucht', 'abgesagt'].includes(p.status)).reduce((a, p) => a + (estimate(p) || 0), 0);
+  const favs = S.places.filter(p => p.fav && !['reserviert', 'gebucht'].includes(p.status) && !isOut(p)).reduce((a, p) => a + (estimate(p) || 0), 0);
   const budget = parseNum(s.budget);
   const waiting = S.places.filter(p => p.status === 'angefragt');
+  const top = S.places.filter(p => p.rank && !isOut(p)).sort((x, y) => y.rank - x.rank).slice(0, 3);
   const pst = PSTAT.map(([k, l, i]) => [k, l, i, S.places.filter(p => p.status === k).length]).filter(x => x[3]);
   const open = S.tasks.filter(t => !t.done).sort((a, b) => a.o - b.o), done = S.tasks.filter(t => t.done).sort((a, b) => a.o - b.o);
 
@@ -231,6 +238,7 @@ function vHome() {
   <div class="section-t">Orte &amp; Anfragen</div>
   <div class="card pad">
     ${pst.length ? `<div class="chiprow wrap">${pst.map(([k, l, i, n]) => `<span class="pst st-${k}">${i} ${n} ${esc(l)}</span>`).join('')}</div>` : '<p class="muted small">Noch keine Orte angelegt.</p>'}
+    ${top.length ? `<p class="small" style="margin-top:10px"><b>Ranking:</b> ${top.map(p => `<a href="#" data-act="editPlace" data-id="${p.id}">${esc(p.name)}</a> <span class="muted">${p.rank}/10</span>`).join(' · ')}</p>` : ''}
     ${waiting.length ? `<p class="small" style="margin-top:10px"><b>Wartet auf Antwort:</b> ${waiting.map(p => `<a href="#" data-act="editPlace" data-id="${p.id}">${esc(p.name)}</a>${p.reqDate ? ` <span class="muted">(seit ${dFmt(p.reqDate + 'T12:00:00')})</span>` : ''}`).join(', ')}</p>` : ''}
   </div>
 
@@ -293,25 +301,28 @@ function vPlaces() {
   let list = S.places.filter(p => u.pType === 'all' || p.type === u.pType);
   const num = v => { const n = parseNum(v); return n == null ? Infinity : n; };
   const srt = {
+    rank: (a, b) => (b.rank || 0) - (a.rank || 0) || RANK.indexOf(a.status) - RANK.indexOf(b.status),
     status: (a, b) => RANK.indexOf(a.status) - RANK.indexOf(b.status),
     price: (a, b) => (estimate(a) ?? Infinity) - (estimate(b) ?? Infinity),
     kmA: (a, b) => num(a.kmA) - num(b.kmA), kmB: (a, b) => num(a.kmB) - num(b.kmB),
   }[u.pSort];
-  list = list.sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || srt(a, b) || (a.o || 0) - (b.o || 0));
+  list = list.sort((a, b) => (isOut(a) - isOut(b)) || (u.pSort === 'status' ? (b.fav ? 1 : 0) - (a.fav ? 1 : 0) : 0) || srt(a, b) || (a.o || 0) - (b.o || 0));
   return `
   ${chips([['all', 'Alle'], ...PTYPE.map(t => [t[0], PPLURAL[t[0]]])], u.pType, 'pType')}
-  <div class="sortrow"><span class="muted small">Sortieren</span>${chips([['status', 'Status'], ['price', 'Preis'], ['kmA', 'km ' + T().oA], ['kmB', 'km ' + T().oB]], u.pSort, 'pSort')}</div>
+  <div class="sortrow"><span class="muted small">Sortieren</span>${chips([['rank', 'Ranking'], ['status', 'Status'], ['price', 'Preis'], ['kmA', 'km ' + T().oA], ['kmB', 'km ' + T().oB]], u.pSort, 'pSort')}</div>
   ${list.length ? list.map(placeCard).join('') : `<div class="empty"><div class="big">🏛️</div><b>Noch keine Orte</b>Mit „+“ oben rechts die erste Location oder Unterkunft anlegen – oder Claude recherchieren lassen.</div>`}`;
 }
 function placeCard(p) {
   const photo = (p.photos || []).map(safeImg).find(Boolean), est = estimate(p), km = kmLine(p);
   const nStay = p.type === 'stay' ? assigned(p).length : 0;
-  return `<article class="card place${p.status === 'abgesagt' ? ' off' : ''}" data-act="editPlace" data-id="${p.id}" role="button" tabindex="0">
+  return `<article class="card place${isOut(p) ? ' off' : ''}" data-act="editPlace" data-id="${p.id}" role="button" tabindex="0">
     ${photo ? `<div class="pimg"><img src="${esc(photo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></div>` : ''}
     <div class="pbody">
-      <div class="prow"><span class="pico">${lab(PTYPE, p.type, 2)}</span><b>${esc(p.name || 'Ohne Namen')}</b><button class="star${p.fav ? ' on' : ''}" data-act="favPlace" data-id="${p.id}" aria-label="Favorit">★</button></div>
+      <div class="prow"><span class="pico">${lab(PTYPE, p.type, 2)}</span><b>${esc(p.name || 'Ohne Namen')}</b>${rankBadge(p)}<button class="star${p.fav ? ' on' : ''}" data-act="favPlace" data-id="${p.id}" aria-label="Favorit">★</button></div>
       <div class="pmeta">${statBadge(p)}${p.type === 'stay' ? `<span class="tag">${p.role === 'alt' ? 'Alternative' : 'Haupt'}</span>` : ''}${p.address ? `<span class="muted">📍 ${esc(p.address)}</span>` : ''}</div>
+      ${p.main || (p.tags || []).length ? `<div class="pmain">${p.main ? `<p>${esc(p.main)}</p>` : ''}<div class="tgs">${tagPills(p)}</div></div>` : ''}
       <div class="pfacts">
+        ${p.type === 'venue' && p.capacity && p.capacity < needers().length ? `<span class="bad">⚠ nur ${p.capacity} Plätze, Gäste: ${needers().length}</span>` : ''}
         ${p.capacity ? `<span>${p.type === 'stay' ? '🛏' : '👥'} ${p.type === 'stay' ? `${nStay}/${p.capacity} Betten` : `bis ${p.capacity}`}</span>` : ''}
         ${parseNum(p.price) != null ? `<span>💶 ${esc(priceLine(p))}${est != null && p.unit && p.unit !== 'total' ? ` <em>≈ ${eur(est)}</em>` : ''}</span>` : ''}
         ${km ? `<span>🚗 ${km}</span>` : ''}
@@ -342,7 +353,8 @@ function vStay() {
   ${sorted.map(p => {
     const a = assigned(p), cap = p.capacity || 0, est = estimate(p), loc = p.near && placeById(p.near);
     return `<div class="card pad stayc">
-      <div class="prow"><span class="pico">🛏️</span><button class="lnkb" data-act="editPlace" data-id="${p.id}"><b>${esc(p.name)}</b></button>${statBadge(p)}</div>
+      <div class="prow"><span class="pico">🛏️</span><button class="lnkb" data-act="editPlace" data-id="${p.id}"><b>${esc(p.name)}</b></button>${rankBadge(p)}${statBadge(p)}</div>
+      ${p.main || (p.tags || []).length ? `<div class="pmain">${p.main ? `<p>${esc(p.main)}</p>` : ''}<div class="tgs">${tagPills(p)}</div></div>` : ''}
       <div class="pmeta"><span class="tag">${p.role === 'alt' ? 'Alternative' : 'Haupt'}</span>${loc ? `<span class="muted">bei ${esc(loc.name)}</span>` : ''}${p.rooms ? `<span class="muted">${esc(p.rooms)} Zimmer</span>` : ''}</div>
       <div class="row-b" style="margin-top:8px"><span class="${cap && a.length > cap ? 'bad' : ''}"><b>${a.length}</b> / ${cap || '?'} Betten</span><span class="muted small">${cap ? (cap - a.length >= 0 ? (cap - a.length) + ' frei' : (a.length - cap) + ' zu viel') : 'Kapazität fehlt'}</span></div>
       ${bar(a.length, cap)}
@@ -438,7 +450,7 @@ function bulkAssignSheet(pid) {
 function placeSheet(id) {
   const isNew = !id; let p = id && placeById(id);
   if (isNew) {
-    p = { id: uid(), type: S.ui.pType !== 'all' ? S.ui.pType : 'venue', name: '', status: 'idee', fav: false, role: 'main', near: '', address: '', kmA: '', kmB: '', price: '', unit: 'total', nights: 2, capacity: '', rooms: '', contact: '', reqDate: '', info: '', links: [], photos: [], notes: [], o: Date.now() };
+    p = { id: uid(), type: S.ui.pType !== 'all' ? S.ui.pType : 'venue', name: '', status: 'idee', rank: '', main: '', tags: [], fav: false, role: 'main', near: '', address: '', kmA: '', kmB: '', price: '', unit: 'total', nights: 2, capacity: '', rooms: '', contact: '', reqDate: '', info: '', links: [], photos: [], notes: [], o: Date.now() };
     S.places.push(p); save();
   }
   const sh = openSheet({ title: PTYPE.find(t => t[0] === p.type)[1], ctx: 'place:' + p.id, cancel: '<span class="lnk"></span>', render: () => placeForm(placeById(p.id) || p) });
@@ -459,6 +471,9 @@ function placeForm(p) {
     ${p.name ? `<div class="qrow">${quick}</div>` : ''}
     <label class="fld"><span>Name</span><input data-f="name" value="${esc(p.name)}" placeholder="z. B. Schloss Beispiel" autocomplete="off"></label>
     <div class="fld"><span>Art</span>${seg('type', p.type, PTYPE.map(t => [t[0], t[1]]))}</div>
+    <div class="fld"><span>Ranking (1 = schwach, 10 = Traum)</span><div class="rkrow">${Array.from({ length: 10 }, (_, i) => `<button type="button" class="${p.rank === i + 1 ? 'on' : ''}" data-act="rank" data-v="${i + 1}">${i + 1}</button>`).join('')}</div></div>
+    <label class="fld"><span>Hauptinfo (Fazit in einem Satz)</span><input data-f="main" value="${esc(p.main)}" placeholder="z. B. schön, aber zu klein für 56 Personen" autocomplete="off"></label>
+    <div class="tgs sel">${TAGS.map(([k, l, s]) => `<button type="button" class="tg ${s === '+' ? 'pos' : 'neg'}${(p.tags || []).includes(k) ? ' on' : ''}" data-act="tag" data-v="${k}">${esc(l)}</button>`).join('')}</div>
     <div class="fld"><span>Anfragestatus</span><div class="statgrid">${PSTAT.map(([k, l, i]) => `<button type="button" class="pst st-${k}${p.status === k ? ' on' : ''}" data-act="set" data-f="status" data-v="${k}">${i} ${esc(l)}</button>`).join('')}</div></div>
     <label class="fld"><span>Angefragt am</span><input type="date" data-f="reqDate" value="${esc(p.reqDate)}"></label>
     <label class="chk"><input type="checkbox" data-f="fav" data-t="b" ${p.fav ? 'checked' : ''}><span>⭐ Favorit</span></label>
@@ -582,6 +597,8 @@ const A = {
       closeAllSheets(); save(); render();
     });
   },
+  rank(el) { const p = ctxObj(), n = +el.dataset.v; p.rank = p.rank === n ? '' : n; save(); needRender = true; reSheet(); },
+  tag(el) { const p = ctxObj(), t = p.tags = p.tags || [], i = t.indexOf(el.dataset.v); if (i >= 0) t.splice(i, 1); else t.push(el.dataset.v); save(); needRender = true; reSheet(); },
   addLink() { const p = ctxObj(); (p.links = p.links || []).push({ label: '', url: '' }); save(); reSheet(); setTimeout(() => { const i = $$('.sheet.show [data-li]').slice(-2)[0]; if (i) i.focus(); }, 30); },
   delLink(el) { const p = ctxObj(); p.links.splice(+el.dataset.i, 1); save(); needRender = true; reSheet(); },
   addPhotoUrl() { const i = $('#photoUrl'), u = safeImg(i.value); if (!u) { toast('Bitte einen gültigen Bild-Link einfügen'); return; } const p = ctxObj(); (p.photos = p.photos || []).push(u); save(); needRender = true; reSheet(); },

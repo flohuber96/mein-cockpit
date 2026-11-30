@@ -52,5 +52,27 @@
     'Standesamt: Termin und Unterlagen', 'Gästeliste finalisieren (Optionale entscheiden)', 'Budget festlegen', 'Save-the-Date verschicken']
     .map((text, i) => ({ id: 't' + (i + 1), text, done: false, o: i + 1 }));
 
-  window.SEED = { guests, places: [], tasks };
+  // Locations (Stand: Links von Flo; Details aus der Websuche, noch NICHT auf den Webseiten selbst geprüft).
+  // Preise, Kilometer, Kontakte und Fotos werden ergänzt, sobald die Seiten gelesen werden können.
+  const SRC = 'Quelle: Websuche, noch nicht auf der Webseite geprüft. ';
+  const mk = (i, o) => ({ type: 'venue', status: 'idee', fav: false, role: '', near: '', address: '', kmA: '', kmB: '', price: '', unit: 'total', nights: '', capacity: '', rooms: '', contact: '', reqDate: '', info: '', links: [], photos: [], notes: [], ...o, id: 'p-' + i, o: 100 + Object.keys(PLACE_IDS).length });
+  const PLACE_IDS = {};
+  const places = [
+    ['severins', { name: 'Severins – The Alpine Retreat', address: 'Stubenbach 273, Lech am Arlberg (Österreich)', links: [{ label: 'Restaurant', url: 'https://www.severins-lech.at/essen-und-trinken/restaurant/' }],
+      main: 'Nur 9–10 Zimmer – vermutlich zu klein für alle Gäste; Hochzeitsangebot unklar', info: SRC + 'Kleines Luxus-Hotel (9–10 Zimmer/Suiten, dazu eine „Residence“ für 8 Personen); privates Dinner im Weinkeller möglich. Hochzeitsangebot: nicht gefunden – direkt anfragen.' }],
+    ['luesnerhof', { name: 'Naturhotel Lüsnerhof', address: 'Lüsen, Südtirol (Italien)', contact: 'Tel. +39 0472 413633', links: [{ label: 'Webseite', url: 'https://www.luesnerhof.it' }],
+      main: 'Zimmer ab ca. 99 € p. P.; Hochzeitsangebot unklar → anfragen', info: SRC + 'Naturhotel in Lüsen bei Brixen. Zimmerpreise laut Portalen ca. 99–190 € pro Person/Nacht (je nach Zimmer und Saison, Quellen widersprüchlich). Hochzeitsangebot: nicht gefunden – direkt anfragen.' }],
+    ['fermesdemarie', { name: 'Les Fermes de Marie', address: 'Megève (Frankreich)', capacity: 200, links: [{ label: 'Hochzeiten & Events', url: 'https://www.fermesdemarie.com/en/hiver/weddings-and-events' }],
+      main: 'Groß genug (Saal bis ~200), aber nur Sommer-Privatisierung und 5★-Preisniveau', info: SRC + 'Luxushotel (5★) in Megève. Hochzeiten/Privatisierung vor allem im Sommer (laut FAQ öffnet das Haus dann exklusiv für Hochzeiten und Events, bevor Anfang Juli der normale Betrieb startet). Veranstaltungsräume: bis ca. 200 Personen sitzend, größter Saal „Bouquetin“ (160 m²). Zimmerzahl je nach Quelle 67–79. Preise: nicht gefunden.' }],
+    ['laposch', { name: 'LaPosch', address: '', links: [{ label: 'Hochzeiten', url: 'https://www.laposch.com/de/genuss/hochzeiten/' }],
+      main: 'Ort und Details noch offen', info: SRC + 'Gastgeber Amelie und Dominik Posch, Hotel nahe der Loisach (Region/Adresse noch klären). Hochzeitsseite vorhanden, Details noch nicht gelesen.' }],
+    ['kolfuschgerhof', { name: 'Chalet Kolfuschgerhof', fav: true, address: 'Kolfuschg / Colfosco, Alta Badia, Südtirol (Italien)', links: [{ label: 'Online-Anfrage', url: 'https://www.chaletkolfuschgerhof.it/de/online-anfrage.asp' }],
+      main: 'Favorit – Haus noch eindeutig zuordnen, Hochzeit möglich?', info: SRC + 'In der Suche gefunden: „Kolfuschgerhof Mountain Resort“ (5★-Hotel in Kolfuschg, Junior-Suiten im Chalet-Stil). Ob das mit dem „Chalet Kolfuschgerhof“ identisch ist, noch prüfen. Favorit.' }],
+    ['passieu', { name: 'La Ferme du Passieu', fav: true, address: 'Saint-Nicolas-la-Chapelle (Frankreich)', links: [{ label: 'Webseite', url: 'https://lafermedupassieu.com' }],
+      main: 'Favorit – eher kleine Gesellschaft, Kapazität/Betten prüfen', info: SRC + 'Laut Hochzeitsfotografen-Verzeichnis ein „Luxus-Hideaway“ und Hochzeitslocation, eher für kleinere Gesellschaften. Unterbringung, Preise, Kapazität: nicht gefunden. Favorit.' }],
+    ['chiemgauhof', { name: 'Chiemgauhof', fav: true, address: '', links: [{ label: 'Bildergalerie', url: 'https://www.chiemgauhof.com/de/bildergalerie.html' }],
+      main: 'Favorit – Details folgen', info: 'Favorit. In der Websuche nichts Eindeutiges gefunden – Details folgen, sobald die Webseite gelesen werden kann.' }],
+  ].map(([id, o]) => { PLACE_IDS[id] = 1; return mk(id, o); });
+
+  window.SEED = { guests, places, tasks };
 })();
