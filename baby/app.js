@@ -230,10 +230,10 @@ function formHTML(f, fid) {
   const r = rec(f), ml = f.ml || '';
   return `<div class="form ${main ? 'card' : ''}" data-fid="${fid}">
     <div class="form-h">${main ? '<b>Neuer Eintrag</b>' : `<input class="dpick" type="date" data-in="day" value="${f.day}" aria-label="Datum">`}
-      <label class="tpill ${main && !f.vonSet ? 'live' : ''}"><input type="time" data-in="von" value="${von}" aria-label="Uhrzeit"><button type="button" data-act="vonNow">jetzt</button></label>
+      <label class="tpill ${main && !f.vonSet ? 'live' : ''}"><input type="time" data-in="von" value="${von}" aria-label="Uhrzeit"><button type="button" data-act="vonNow">jetzt</button><button type="button" data-act="vonMinus" aria-label="15 Minuten zurück">−15</button></label>
     </div>
     <div class="amt">
-      ${r.how === 'hand' ? miniStep('Löffel', 'pu', num(r.pu), '', 1) : miniStep('Stufe', 'st', num(r.st), '', 1)}
+      <span class="stufe">${r.how === 'hand' ? `${num(r.pu)} Löffel` : `Stufe ${num(r.st)}`}</span>
       <div class="stepper"><button type="button" data-act="mlStep" data-n="-10" aria-label="10 ml weniger">−</button><label><input type="number" inputmode="numeric" min="0" max="999" placeholder="0" data-in="ml" value="${ml}"><span>ml</span></label><button type="button" data-act="mlStep" data-n="10" aria-label="10 ml mehr">+</button></div>
     </div>
     <div class="chiprow">${[30, 40, 50, 60, 70, 80, 90, 100, 110, 120].map(n => `<button type="button" class="chip ${f.ml === n ? 'on' : ''}" data-act="mlSet" data-n="${n}">${n}</button>`).join('')}</div>
@@ -610,6 +610,11 @@ const ACT = {
   mlAll(el, f, fid) { const w = rec(f).wa; f.ml = f.ml === w ? 0 : w; vib(); rerenderForm(fid); },
   mlSet(el, f, fid) { const n = +el.dataset.n; f.ml = f.ml === n ? 0 : n; vib(); rerenderForm(fid); },
   diaper(el, f, fid) { const k = el.dataset.k; f[k] = !f[k]; vib(); rerenderForm(fid); },
+  vonMinus(el, f, fid) {
+    const cur = fid === 'main' && !f.vonSet ? hm(Date.now()) : (f.von || hm(Date.now()));
+    const [h, m] = cur.split(':').map(Number), t = (h * 60 + m - 15 + 1440) % 1440;
+    f.von = `${pad(Math.floor(t / 60))}:${pad(t % 60)}`; f.vonSet = true; vib(); rerenderForm(fid);
+  },
   vonNow(el, f, fid) { if (fid === 'main') { f.vonSet = false; f.von = ''; } else f.von = hm(Date.now()); rerenderForm(fid); },
   saveMain() {
     const r = saveDraft(F, true); if (!r) return;
