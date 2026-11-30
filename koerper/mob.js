@@ -217,7 +217,7 @@ Object.assign(ACT, {
   plFind() {
     if (!pl) return; const st = pl.steps[pl.i];
     plHalt();
-    findOpen({ r: E[st.x].m[0], side: st.side === 'Links' ? 'L' : st.side === 'Rechts' ? 'R' : 'B', k: 'block', from: st.x });
+    findOpen({ r: E[st.x].m[0], side: st.side === 'Links' ? 'L' : st.side === 'Rechts' ? 'R' : 'B', k: 'block', from: st.x, ctx: `Routine „${pl.r.n}“${st.side ? ', ' + st.side.toLowerCase() + 'e Seite' : ''}, ${st.sec} s Halteposition` });
   },
   plPause() { if (!pl || !pl.c) return; const b = $('#plPauseB'); if (pl.c.paused == null) { pl.c.pause(); b.textContent = '▶'; } else { pl.c.resume(); b.textContent = '⏸'; } },
   plAdd() { if (pl && pl.c) pl.c.add(15); },

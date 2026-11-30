@@ -567,3 +567,20 @@ i.nd{width:8px;height:8px;border-radius:50%;background:var(--c-tight);flex:none}
 .flv{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px}
 .flv > button{height:44px;border-radius:12px;background:var(--card2);font-size:22px;font-weight:600;color:var(--acc-t);text-align:center}
 .flv .range input{width:100%}
+
+/* ═══ Zirkel & Intervalle ═══ */
+.gencta.alt{background:var(--card);color:var(--t1);margin-top:10px;box-shadow:var(--shadow)}
+.gencta.alt .gx{background:var(--acc-soft)}
+.amrc{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;width:100%;background:var(--card2);border-radius:16px;min-height:84px;margin:4px 0 10px}
+.amrc button{height:84px;font-size:32px;font-weight:600;color:var(--acc-t);text-align:center}
+.amrc div{text-align:center}
+.amrc b{display:block;font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.amrc small{font-size:13px;font-weight:700;color:var(--t2)}
+
+/* ═══ Befunde im Detail ═══ */
+.fdet{margin:10px 0}
+.fdet summary{font-size:15px}
+.fex{padding:12px;margin:0 0 12px;border-radius:14px;background:var(--card);box-shadow:var(--shadow);border-left:4px solid var(--acc)}
+.fex input{margin-top:0}
+.fexadd{width:100%;margin:0 0 12px}
+.fxhint{display:block;width:calc(100% - 28px);margin:0 14px 6px;padding:7px 10px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:12.5px;font-weight:700;text-align:left}

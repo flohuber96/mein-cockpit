@@ -103,10 +103,10 @@ function sgOpen() {
   const p = sgPrefs(), need = sgNeed();
   let areas = p.areas;
   if (!areas) { areas = Object.keys(need).filter(k => need[k] >= 0.5).sort((a, b) => need[b] - need[a]).slice(0, 4); if (!areas.length) areas = ['glutes', 'back', 'core', 'quads']; }
-  sg = { step: 'setup', min: p.min, areas: areas.slice(), fav: p.fav, act: p.act, items: [], name: '', seed: 0, notes: [] };
+  sg = { step: 'setup', type: p.type || 'classic', min: p.min, areas: areas.slice(), fav: p.fav, act: p.act, items: [], name: '', seed: 0, notes: [] };
   sg.sh = openSheet({ title: 'Neues Workout', left: 'Abbrechen', body: sgBody(), onClose() { sgRemember(); sg = null; } });
 }
-function sgRemember() { if (sg) Object.assign(sgPrefs(), { min: sg.min, areas: sg.areas.slice(), fav: sg.fav, act: sg.act }); }
+function sgRemember() { if (sg) Object.assign(sgPrefs(), { type: sg.type, min: sg.min, areas: sg.areas.slice(), fav: sg.fav, act: sg.act }); }
 function sgRender() { if (!sg || !sg.sh) return; const b = $('.sheet-body', sg.sh), y = b.scrollTop; $('.sheet-head b', sg.sh).textContent = sg.step === 'setup' ? 'Neues Workout' : 'Dein Vorschlag'; b.innerHTML = sgBody(); b.scrollTop = y; }
 const sgBody = () => sg.step === 'setup' ? sgSetup() : sgResult();
 const sgDefaultName = () => { const ks = sg.areas.map(sgShort); return `${sg.min} min · ${ks.slice(0, 3).join(', ')}${ks.length > 3 ? ' …' : ''}`; };
@@ -117,6 +117,9 @@ function sgSetup() {
   const seg = (act, cur, opts) => `<div class="seg" style="margin-bottom:0">${opts.map(([k, n]) => `<button data-act="${act}" data-v="${k}" class="${String(cur) === String(k) ? 'on' : ''}">${n}</button>`).join('')}</div>`;
   const cnt = k => Object.values(E).filter(e => e.t === 'kraft' && e.tiers[k] && SG_TW[e.tiers[k]] && canDo(e.id)).length;
   return `<p class="p" style="margin:0 4px 4px">Sag der App, wie viel Zeit du hast und was trainiert werden soll. Sie wählt die wirksamsten Übungen aus, bevorzugt deine Favoriten – und du kannst alles danach ändern.</p>
+    <div class="section-t">Trainingsart</div>
+    <div class="chips">${[['classic', '🏋️ Sätze & Wdh.'], ['circuit', '🔁 Zirkel'], ['tabata', '⚡ Tabata'], ['emom', '⏲ EMOM'], ['amrap', '🔥 AMRAP']].map(([k, n]) => `<button class="chip${g.type === k ? ' on' : ''}" data-act="sgType" data-v="${k}">${n}</button>`).join('')}</div>
+    <p class="small muted" style="margin:6px 4px 0">${g.type === 'classic' ? 'Klassisches Krafttraining mit Sätzen, Wiederholungen und Gewicht.' : CF[g.type].d}</p>
     <div class="section-t">Wie lang?<span class="muted">inkl. Pausen</span></div>
     <div class="card pad"><div class="chips">${SG_MINS.map(m => `<button class="chip${g.min === m ? ' on' : ''}" data-act="sgMin" data-v="${m}">${m} min</button>`).join('')}</div>
       <div class="stepper" style="grid-template-columns:52px 1fr 52px;margin-top:10px"><button data-act="sgMinStep" data-d="-5" aria-label="5 Minuten weniger">−</button><b>${g.min}<small>min</small></b><button data-act="sgMinStep" data-d="5" aria-label="5 Minuten mehr">＋</button></div></div>
@@ -176,10 +179,12 @@ Object.assign(ACT, {
   sgAreaAll() { sg.areas = Object.keys(X.GROUPS); sgRender(); },
   sgAreaNone() { sg.areas = []; sgRender(); },
   sgAreaNeed() { const n = sgNeed(); sg.areas = Object.keys(n).filter(k => n[k] >= 0.5); sgRender(); },
+  sgType(el) { sg.type = el.dataset.v; sgRender(); },
   sgFav(el) { sg.fav = el.dataset.v; sgRender(); },
   sgAct(el) { sg.act = el.dataset.v === '1'; sgRender(); },
   sgGo() {
     if (!sg.areas.length) return;
+    if (sg.type !== 'classic') { sgRemember(); const cfg = circBuild({ fmt: sg.type, min: sg.min, areas: sg.areas, fav: sg.fav, seed: sg.seed }); closeSheet(); circOpen({ cfg }); return; }
     const r = sgBuild(sgOpts()); sg.items = r.items; sg.notes = r.notes; sg.step = 'result'; sgRemember(); sgRender(); if (sg.sh) $('.sheet-body', sg.sh).scrollTop = 0;
   },
   sgAgain() { sg.seed++; const r = sgBuild(sgOpts()); sg.items = r.items; sg.notes = r.notes; sgRender(); toast('Neu gemischt'); },

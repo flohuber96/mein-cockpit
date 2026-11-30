@@ -22,14 +22,22 @@ VIEWS.train = {
 };
 
 /* ── Start ── */
+const T_GOALS = [['all', 'Alle'], ['full', '🏋️ Ganzkörper'], ['lower', '🦵 Unterkörper'], ['upper', '💪 Oberkörper & Haltung'], ['core', '🧱 Rumpf'], ['hiit', '🔁 Zirkel & HIIT']];
+const T_DUR = [['all', 'Alle'], ['s', 'bis 20 min'], ['m', '20–35 min'], ['l', 'über 35 min']];
+const tGoalOf = t => t.goal || (t.mode === 'circuit' ? 'hiit' : 'own');
+const tOk = (t, g, d) => (g === 'all' || tGoalOf(t) === g) && (d === 'all' || (d === 's' ? tplMin(t) <= 20 : d === 'm' ? tplMin(t) > 20 && tplMin(t) <= 35 : tplMin(t) > 35));
 function tStart() {
-  const plan = planTemplate();
+  const plan = planTemplate(), tg = ui.train.goal || 'all', td = ui.train.dur || 'all', shown = X.TEMPLATES.filter(t => tOk(t, tg, td));
   const row = t => `<button class="li" data-act="tpl" data-id="${esc(t.id)}"><span class="ic">${t.e || '📋'}</span><span class="bd"><b>${esc(t.n)}</b><small class="clip">${esc(t.sub || 'Eigene Vorlage')}</small></span><span class="rt">${tplMin(t)} min<br>${t.items.length} Üb.</span></button>`;
   return `
     ${S.active ? `<button class="btn primary" data-act="wOpen" style="margin-bottom:10px">▶ Laufendes Workout fortsetzen</button>` : ''}
     ${plan ? `<div class="section-t" style="margin-top:6px">Für dich</div><div class="card list">${row(plan)}</div>` : `<div class="card pad" style="margin-bottom:4px"><div class="row"><span style="font-size:28px">🎯</span><span style="flex:1"><b>Persönlicher Kraft-Plan</b><br><span class="small muted">Mach den Körper-Check – dann stellt die App dir ein Programm zusammen.</span></span></div><button class="btn soft sm" data-act="goCheck" style="margin-top:10px;width:100%">Zum Check</button></div>`}
     <button class="gencta" data-act="sgOpen"><span class="gx">✨</span><span class="bd"><b>Workout zusammenstellen</b><small>Länge und Bereiche wählen – die App stellt es nach Rangliste, Favoriten und Ausrüstung zusammen.</small></span><span class="go">›</span></button>
-    <div class="section-t">Vorlagen</div><div class="card list">${X.TEMPLATES.map(row).join('')}</div>
+    <button class="gencta alt" data-act="circOpen"><span class="gx">⏱</span><span class="bd"><b>Zirkel &amp; Intervalle</b><small>Training nach Zeit und Runden: Zirkel, Tabata, EMOM, AMRAP – mit Pausen, Countdown und Seitenwechsel.</small></span><span class="go">›</span></button>
+    <div class="section-t">Vorlagen<span class="muted">${shown.length} von ${X.TEMPLATES.length}</span></div>
+    <div class="chiprow">${T_GOALS.map(([k, n]) => `<button class="chip${tg === k ? ' on' : ''}" data-act="tGoal" data-v="${k}">${n}</button>`).join('')}</div>
+    <div class="chiprow" style="margin-top:8px">${T_DUR.map(([k, n]) => `<button class="chip${td === k ? ' on' : ''}" data-act="tDur" data-v="${k}">${n}</button>`).join('')}</div>
+    ${shown.length ? `<div class="card list" style="margin-top:10px">${shown.map(row).join('')}</div>` : '<div class="card empty" style="margin-top:10px"><div class="big">⏱</div>Keine Vorlage mit dieser Kombination.<button class="btn soft sm" data-act="tGoal" data-v="all" style="margin:12px auto 0">Alle zeigen</button></div>'}
     <div class="section-t">Eigene Vorlagen<button data-act="tbNew">＋ Von Hand</button></div>
     ${S.templates.length ? `<div class="card list">${S.templates.map(row).join('')}</div>` : '<div class="card empty">Stell dir dein eigenes Programm zusammen – automatisch mit dem Assistenten oder von Hand aus allen Übungen.<button class="btn soft sm" data-act="sgOpen" style="margin:12px auto 0">✨ Workout zusammenstellen</button></div>'}
     <div class="stack" style="margin-top:14px">
@@ -40,12 +48,14 @@ function tStart() {
 }
 function tplSheet(id) {
   const t = getTemplate(id); if (!t) { toast('Mach zuerst den Körper-Check'); return; }
+  if (t.mode === 'circuit') { circTplSheet(t); return; }
   const custom = S.templates.some(x => x.id === id), items = resolveItems(t.items), sw = items.filter(it => it.orig || it.na).length;
   openSheet({
     title: t.n, body: `<p class="p" style="margin:0 4px 12px">${esc(t.d || 'Eigene Vorlage')}</p>
       ${gearOn() ? `<div class="row" style="margin:0 2px 8px">${gearChip()}${sw ? `<span class="small muted">${plural(sw, 'Übung angepasst', 'Übungen angepasst')}</span>` : '<span class="small muted">alles machbar ✓</span>'}</div>` : ''}
       <div class="card list">${items.map((it, i) => exRow(it.x, { rt: targetTxt(it), wrap: !!(it.orig || it.na), sub: it.orig || it.na ? swapNote(it.orig || it.x, it) : t.why && t.why[it.x] ? t.why[it.x] : `Pause ${it.rest || S.settings.rest} s` })).join('')}</div>
       <div class="stack" style="margin-top:14px"><button class="btn primary" data-act="wStart" data-id="${esc(id)}">▶ Workout starten</button>
+      <button class="btn soft" data-act="ccFromTpl" data-id="${esc(id)}">⏱ Als Zirkel nach Zeit machen</button>
       ${custom ? `<button class="btn plain" data-act="tbEdit" data-id="${esc(id)}">✏️ Bearbeiten</button><button class="btn danger" data-act="tplDel" data-id="${esc(id)}">Vorlage löschen</button>` : `<button class="btn plain" data-act="tbCopy" data-id="${esc(id)}">✏️ Kopieren und anpassen</button>`}</div>
       <p class="note">Vorher kurz aufwärmen: 5 Minuten Mobility („Aufwärmen vor dem Krafttraining“) reichen.</p>`
   });
@@ -126,6 +136,7 @@ function renderWorkout() {
         const e = E[x.x], last = exHistory(x.x)[0];
         const sg = suggest(e, x.tg);
         return `<div class="card wx" data-xi="${xi}"><div class="wh"><button class="thw" data-act="ex" data-id="${x.x}" aria-label="Bewegung ansehen">${Moves.has(x.x) ? `<span class="th" data-mvs="${x.x}"></span>` : ''}${tierB(e.tier, true)}</button><button class="bd" data-act="ex" data-id="${x.x}"><b>${esc(e.n)}</b><small>${esc(x.tg || e.dose)} · Pause ${x.rest} s</small></button><button class="hbtn" data-act="wExMenu" aria-label="Optionen">⋯</button></div>
+          ${fxFor(x.x).map(f => `<button class="fxhint" data-act="findEdit" data-id="${esc(f.id)}">⚠️ ${FK[f.k].n} gemeldet: ${esc(fPlace(f))} · ${f.lvl}/10 – antippen zum Ansehen</button>`).join('')}
           ${last ? `<div class="last">Letztes Mal (${fmtDay(last.ts)}): ${esc(last.sets.map(s => setTxt(e, s).replace(' kg', '')).join(' · '))}</div>` : ''}
           ${sg ? `<div class="sugg">💡 Heute: ${esc(sg.txt)}</div>` : ''}
           ${x.sets.map((s, si) => setRow(e, x, xi, s, si)).join('')}
@@ -400,13 +411,15 @@ function timerSheet() {
 
 Object.assign(ACT, {
   tSub(el) { ui.train.sub = el.dataset.v; render(); window.scrollTo(0, 0); },
+  tGoal(el) { ui.train.goal = el.dataset.v; if (el.dataset.v === 'all') ui.train.dur = 'all'; keepScroll(render); },
+  tDur(el) { ui.train.dur = el.dataset.v; keepScroll(render); },
   tGrp(el) { ui.train.grp = el.dataset.v; keepScroll(render); },
   rules(el) { rulesSheet(el.dataset.v); },
   goCheck() { go('body', { sub: 'check' }); },
   tpl(el) { tplSheet(el.dataset.id); },
   tplDel(el) { confirmSheet('Diese Vorlage löschen?', 'Löschen', () => { S.templates = S.templates.filter(t => t.id !== el.dataset.id); save(); closeAllSheets(); render(); }); },
   tbNew() { tbOpen(null); },
-  tbEdit(el) { const t = S.templates.find(x => x.id === el.dataset.id); closeAllSheets(); if (t) tbOpen(t); },
+  tbEdit(el) { const t = S.templates.find(x => x.id === el.dataset.id); closeAllSheets(); if (t) (t.mode === 'circuit' ? circOpen({ tpl: t }) : tbOpen(t)); },
   tbCopy(el) { const t = getTemplate(el.dataset.id); closeAllSheets(); if (t) tbOpen(t, true); },
   tbPick() { openPicker({ title: 'Übung hinzufügen', act: 'tbAdd' }); },
   tbAdd(el) { const e = E[el.dataset.id]; if (!tb || !e) return; tb.items.push(tbItem(e.id)); closeSheet(); sheetBody(tbBody()); toast(e.n + ' hinzugefügt'); },
@@ -439,6 +452,7 @@ Object.assign(ACT, {
   tplSave(el) {
     const s = S.sessions.find(x => x.id === el.dataset.id); if (!s) return;
     askText('Als Vorlage speichern', 'Name der Vorlage', s.n === 'Freies Workout' ? 'Mein Workout' : s.n, name => {
+      if (s.circ) { const c = s.circ, cfg = { fmt: c.fmt, work: c.work, rest: c.rest, rounds: c.rounds, roundRest: c.roundRest, min: c.min }; S.templates.push({ id: 'c_' + uid(), n: name, e: CF[c.fmt].e, mode: 'circuit', sub: `${CF[c.fmt].n} · ${circMin(Object.assign({ items: c.items }, cfg))} min`, d: CF[c.fmt].d, min: circMin(Object.assign({ items: c.items }, cfg)), items: c.items.map(it => ({ x: it.x })), cfg }); save(); toast('Vorlage gespeichert'); render(); return; }
       S.templates.push({ id: 'c_' + uid(), n: name, e: '📋', items: s.ex.map(x => { const e = E[x.x], l = x.sets[x.sets.length - 1]; return e.tr === 't' || e.tr === 'wt' ? { x: x.x, s: x.sets.length, sec: l.t || e.hold, rest: 60 } : { x: x.x, s: x.sets.length, r: String(l.r || 10), rest: S.settings.rest }; }) });
       save(); toast('Vorlage gespeichert'); render();
     });
@@ -447,6 +461,7 @@ Object.assign(ACT, {
   wFree() { startWorkout(null); },
   wRepeat(el) {
     const s = S.sessions.find(x => x.id === el.dataset.id); if (!s) return;
+    if (s.circ) { closeAllSheets(); startCircuit(Object.assign({}, s.circ, { items: s.circ.items }), { name: s.n, tpl: s.tpl || null }); return; }
     startWorkout({ id: s.tpl || null, n: s.n, items: s.ex.filter(x => E[x.x]).map(x => ({ x: x.x, s: x.sets.length, r: String(x.sets[0].r || ''), sec: x.sets[0].t || null })) });
   },
   wOpen() { ui.fullMin = false; closeAllSheets(); renderWorkout(); },
@@ -487,9 +502,16 @@ Object.assign(ACT, {
       title: E[x.x].n, body: `<div class="field"><label>Pause zwischen den Sätzen</label><div class="stepper"><button data-act="wRest" data-i="${xi}" data-d="-15">−</button><b id="wRestV">${x.rest}<small>s</small></b><button data-act="wRest" data-i="${xi}" data-d="15">＋</button></div></div>
         <div class="stack"><button class="btn plain" data-act="ex" data-id="${x.x}">ℹ️ Anleitung ansehen</button>
         <button class="btn soft" data-act="wSwap" data-i="${xi}">↔ Übung tauschen</button>
+        <button class="btn soft" data-act="wFind" data-i="${xi}">🩹 Schmerz / Blockade bei dieser Übung</button>
         ${xi > 0 ? `<button class="btn plain" data-act="wMove" data-i="${xi}" data-d="-1">↑ Nach oben</button>` : ''}${xi < S.active.ex.length - 1 ? `<button class="btn plain" data-act="wMove" data-i="${xi}" data-d="1">↓ Nach unten</button>` : ''}
         <button class="btn danger" data-act="wDelEx" data-i="${xi}">Übung entfernen</button></div>`
     });
+  },
+  wFind(el) {
+    const xi = +el.dataset.i, x = S.active.ex[xi], e = E[x.x]; closeSheet();
+    const si = Math.max(0, x.sets.map(s => s.done).lastIndexOf(true)), s = x.sets[si] || {};
+    const ctx = `Workout „${S.active.n}“, Satz ${si + 1} von ${x.sets.length}${s.w != null || s.r != null || s.t != null ? ': ' + setTxt(e, s) : ''}`;
+    setTimeout(() => findOpen({ from: x.x, r: e.m[0], k: 'pain', ctx }), 330);
   },
   wSwap(el) {
     const xi = +el.dataset.i, x = S.active.ex[xi]; closeSheet();
