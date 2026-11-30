@@ -404,3 +404,14 @@ body.locked .toast.show{transform:translate(-50%,0)}
 .form .tg.row{min-height:62px;font-size:16px}
 .form .note{padding:7px 10px;font-size:13px}
 .tpill button[data-act=vonMinus]{padding-left:6px;padding-right:9px}
+
+/* Statistik: Zeitspanne + Verteilungen */
+.statrange{margin:2px 0 10px}
+.statrange button{padding:7px 4px;font-size:13.5px}
+.bars.dist{margin-top:14px}
+.bars.dist .bar{position:relative;pointer-events:none}
+.bars.dist .bar em{position:absolute;top:-14px;left:0;right:0;text-align:center;font-style:normal;font-size:10px;font-weight:700;color:var(--t2)}
+.bars.dist .bar i{box-shadow:none}
+.bars.dist .bar.sel i{opacity:1}
+.dist-note{font-size:12.5px;color:var(--t2);margin:8px 0 0}
+.chart .bars .bar{padding:0 1px}
