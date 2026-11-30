@@ -426,12 +426,36 @@ function chartHTML(id, title, keys, vals, fmt, unit, avgFmt = fmt, small = false
   return `<div class="card chart ${small ? 'sm' : ''}">
     <div class="ch-h"><b>${title}</b>${small ? '' : `<span>Ø ${avgFmt(avg)}${unit ? ' ' + unit : ''}</span>`}</div>
     <div class="ch-v">${fmt(vals[sel])}${unit ? `<small>${unit}</small>` : ''}<small>${sel === keys.length - 1 ? 'heute' : DAYS_S[sd.getDay()] + ' ' + sd.getDate() + '.'}</small></div>
-    <div class="bars">${avg ? `<div class="avgline" style="bottom:${avg / max * 100}%"><span>Ø ${avgFmt(avg)}</span></div>` : ''}${vals.map((v, i) => `<button class="bar ${i === sel ? 'sel' : ''} ${v ? '' : 'zero'}" data-act="statSel" data-c="${id}" data-i="${i}" aria-label="${DAYS_S[fromKey(keys[i]).getDay()]}: ${fmt(v)} ${unit}"><i style="height:${Math.max(2, v / max * 100)}%"></i></button>`).join('')}</div>
-    <div class="blbl">${keys.map((k, i) => `<span class="${i === sel ? 'sel' : ''}">${DAYS_S[fromKey(k).getDay()]}</span>`).join('')}</div>
+    <div class="bars" style="grid-template-columns:repeat(${keys.length},1fr)">${avg ? `<div class="avgline" style="bottom:${avg / max * 100}%"><span>Ø ${avgFmt(avg)}</span></div>` : ''}${vals.map((v, i) => `<button class="bar ${i === sel ? 'sel' : ''} ${v ? '' : 'zero'}" data-act="statSel" data-c="${id}" data-i="${i}" aria-label="${DAYS_S[fromKey(keys[i]).getDay()]}: ${fmt(v)} ${unit}"><i style="height:${Math.max(2, v / max * 100)}%"></i></button>`).join('')}</div>
+    <div class="blbl" style="grid-template-columns:repeat(${keys.length},1fr)">${keys.map((k, i) => { const d = fromKey(k), step = keys.length > 14 ? 5 : 1, show = keys.length <= 7 ? DAYS_S[d.getDay()] : ((keys.length - 1 - i) % step === 0 ? d.getDate() + '.' : ''); return `<span class="${i === sel ? 'sel' : ''}">${show}</span>`; }).join('')}</div>
   </div>`;
 }
+// Verteilung der Milchmenge: über den Tag (3-Stunden-Blöcke) und über die Wochentage
+function distHTML(keys, feeds) {
+  const ml = feeds.filter(x => x.ml);
+  if (ml.length < 3) return '';
+  const hours = Array(8).fill(0), wd = Array(7).fill(0), wdDays = Array(7).fill(0), dayHas = new Set();
+  for (const x of ml) { const d = new Date(x.s); hours[Math.floor(d.getHours() / 3)] += x.ml; wd[d.getDay()] += x.ml; dayHas.add(dkey(d)); }
+  const nDays = dayHas.size || 1;
+  keys.forEach(k => { if (dayHas.has(k)) wdDays[fromKey(k).getDay()]++; });
+  const hv = hours.map(v => v / nDays), wv = wd.map((v, i) => wdDays[i] ? v / wdDays[i] : 0).map(Math.round);
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  const hl = hours.map((_, i) => `${i * 3}–${i * 3 + 3}`), top = hv.indexOf(Math.max(...hv));
+  const night = (hours[0] + hours[1] + hours[7]) / (hours.reduce((a, b) => a + b, 0) || 1);
+  const bars = (vals, labels, fmt, hi) => { const max = Math.max(...vals) || 1;
+    return `<div class="bars dist" style="grid-template-columns:repeat(${vals.length},1fr)">${vals.map((v, i) => `<div class="bar ${i === hi ? 'sel' : ''} ${v ? '' : 'zero'}" title="${labels[i]}: ${fmt(v)} ml"><em>${v ? fmt(v) : ''}</em><i style="height:${Math.max(2, v / max * 100)}%"></i></div>`).join('')}</div>
+    <div class="blbl" style="grid-template-columns:repeat(${vals.length},1fr)">${labels.map(l => `<span>${l}</span>`).join('')}</div>`; };
+  const wOrd = order.map(i => wv[i]), wTop = wOrd.indexOf(Math.max(...wOrd));
+  return `<div class="card chart"><div class="ch-h"><b>Milch im Tagesverlauf</b><span>Ø ml pro Tag</span></div>
+    <div class="ch-v">${hl[top]}<small>Uhr · meiste Milch</small></div>
+    ${bars(hv.map(Math.round), hl, v => String(v), top)}
+    <p class="dist-note">Nachts (21–6 Uhr) trinkt ${Math.round(night * 100)} % der Menge.</p></div>
+  <div class="card chart"><div class="ch-h"><b>Milch pro Wochentag</b><span>Ø ml pro Tag</span></div>
+    <div class="ch-v">${DAYS_S[order[wTop]]}<small>trinkt am meisten</small></div>
+    ${bars(wOrd, order.map(i => DAYS_S[i]), v => String(v), wTop)}</div>`;
+}
 function viewStats() {
-  const keys = lastDays(7), st = keys.map(dayStats), today = st[st.length - 1];
+  const N = S.ui.statDays || 7, keys = lastDays(N), st = keys.map(dayStats), today = st[st.length - 1];
   const int = v => String(Math.round(v));
   // Durchschnitt nur über Tage mit Einträgen (sonst ziehen leere Tage vor Beginn den Wert nach unten)
   const days = st.filter(x => x.feeds).length || 1;
@@ -444,13 +468,14 @@ function viewStats() {
   const L = sum(x => x.L), R = sum(x => x.R);
   const kpi = (icon, label, val, unit, sub) => `<div class="card kpi"><small>${icon} ${label}</small><b>${val}<i>${unit}</i></b><span>${sub}</span></div>`;
 
-  let h = `<div class="kpis">
+  let h = `<div class="seg statrange">${[7, 14, 30, 90].map(n => `<button data-act="statDays" data-n="${n}" class="${n === N ? 'on' : ''}">${n} Tage</button>`).join('')}</div>
+  <div class="kpis">
     ${kpi('🍼', 'Mahlzeiten', feeds.length ? num(sum(x => x.feeds) / days) : '–', ' / Tag', `heute ${today.feeds}`)}
     ${kpi('🥛', 'Getrunken', feeds.length ? int(sum(x => x.ml) / days) : '–', ' ml / Tag', `heute ${today.ml} ml`)}
     ${kpi('⏱', 'Abstand', avgGap ? fmtDur(avgGap) : '–', '', 'zwischen Mahlzeiten')}
     ${kpi('📏', 'Pro Mahlzeit', perMeal ? int(perMeal) : '–', ' ml', 'im Schnitt')}
   </div>
-  <p class="kpi-note">Durchschnitt der letzten 7 Tage</p>`;
+  <p class="kpi-note">Durchschnitt der letzten ${N} Tage</p>`;
   h += `<div class="charts">
     ${chartHTML('ml', 'Getrunken pro Tag', keys, st.map(x => x.ml), int, 'ml')}
     ${chartHTML('feeds', 'Mahlzeiten pro Tag', keys, st.map(x => x.feeds), int, '', num)}
@@ -459,12 +484,13 @@ function viewStats() {
     ${chartHTML('pee', '💧 Klein', keys, st.map(x => x.pee), int, '', num, true)}
     ${chartHTML('poo', '💩 Groß', keys, st.map(x => x.poo), int, '', num, true)}
   </div>`;
+  h += distHTML(keys, feeds);
   if (L + R) {
-    h += `<div class="card chart"><div class="ch-h"><b>Seite beim Füttern</b><span>7 Tage</span></div>
+    h += `<div class="card chart"><div class="ch-h"><b>Seite beim Füttern</b><span>${N} Tage</span></div>
       <div class="split"><i class="l" style="width:${L / (L + R) * 100}%"></i><i class="r" style="width:${R / (L + R) * 100}%"></i></div>
       <div class="kv"><span>Links <b>${L}×</b></span><span><b>${R}×</b> Rechts</span></div></div>`;
   }
-  h += `<details class="tbl-wrap"><summary>Tabelle der letzten 7 Tage</summary><div class="card" style="padding:2px 6px;overflow-x:auto"><table class="tbl">
+  h += `<details class="tbl-wrap"><summary>Tabelle der letzten ${N} Tage</summary><div class="card" style="padding:2px 6px;overflow-x:auto"><table class="tbl">
     <tr><th>Tag</th><th>🍼</th><th>ml</th><th>💧</th><th>💩</th></tr>
     ${keys.map((k, i) => { const x = st[i], d = fromKey(k); return `<tr><td>${DAYS_S[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.</td><td>${x.feeds}</td><td>${x.ml}</td><td>${x.pee}</td><td>${x.poo}</td></tr>`; }).reverse().join('')}
   </table></div></details>`;
@@ -656,6 +682,7 @@ const ACT = {
   },
 
   // Statistik
+  statDays(el) { S.ui.statDays = +el.dataset.n; save(); const y = window.scrollY; render(); window.scrollTo(0, y); },
   statSel(el) { ui.statSel[el.dataset.c] = +el.dataset.i; const y = window.scrollY; render(); window.scrollTo(0, y); },
   growthAdd() {
     openSheet({
