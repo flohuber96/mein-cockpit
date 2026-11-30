@@ -59,19 +59,19 @@
   const PLACE_IDS = {};
   const places = [
     ['severins', { name: 'Severins – The Alpine Retreat', address: 'Stubenbach 273, Lech am Arlberg (Österreich)', links: [{ label: 'Restaurant', url: 'https://www.severins-lech.at/essen-und-trinken/restaurant/' }],
-      info: SRC + 'Kleines Luxus-Hotel (9–10 Zimmer/Suiten, dazu eine „Residence“ für 8 Personen); privates Dinner im Weinkeller möglich. Hochzeitsangebot: nicht gefunden – direkt anfragen.' }],
+      main: 'Nur 9–10 Zimmer – vermutlich zu klein für alle Gäste; Hochzeitsangebot unklar', info: SRC + 'Kleines Luxus-Hotel (9–10 Zimmer/Suiten, dazu eine „Residence“ für 8 Personen); privates Dinner im Weinkeller möglich. Hochzeitsangebot: nicht gefunden – direkt anfragen.' }],
     ['luesnerhof', { name: 'Naturhotel Lüsnerhof', address: 'Lüsen, Südtirol (Italien)', contact: 'Tel. +39 0472 413633', links: [{ label: 'Webseite', url: 'https://www.luesnerhof.it' }],
-      info: SRC + 'Naturhotel in Lüsen bei Brixen. Zimmerpreise laut Portalen ca. 99–190 € pro Person/Nacht (je nach Zimmer und Saison, Quellen widersprüchlich). Hochzeitsangebot: nicht gefunden – direkt anfragen.' }],
+      main: 'Zimmer ab ca. 99 € p. P.; Hochzeitsangebot unklar → anfragen', info: SRC + 'Naturhotel in Lüsen bei Brixen. Zimmerpreise laut Portalen ca. 99–190 € pro Person/Nacht (je nach Zimmer und Saison, Quellen widersprüchlich). Hochzeitsangebot: nicht gefunden – direkt anfragen.' }],
     ['fermesdemarie', { name: 'Les Fermes de Marie', address: 'Megève (Frankreich)', capacity: 200, links: [{ label: 'Hochzeiten & Events', url: 'https://www.fermesdemarie.com/en/hiver/weddings-and-events' }],
-      info: SRC + 'Luxushotel (5★) in Megève. Hochzeiten/Privatisierung vor allem im Sommer (laut FAQ öffnet das Haus dann exklusiv für Hochzeiten und Events, bevor Anfang Juli der normale Betrieb startet). Veranstaltungsräume: bis ca. 200 Personen sitzend, größter Saal „Bouquetin“ (160 m²). Zimmerzahl je nach Quelle 67–79. Preise: nicht gefunden.' }],
+      main: 'Groß genug (Saal bis ~200), aber nur Sommer-Privatisierung und 5★-Preisniveau', info: SRC + 'Luxushotel (5★) in Megève. Hochzeiten/Privatisierung vor allem im Sommer (laut FAQ öffnet das Haus dann exklusiv für Hochzeiten und Events, bevor Anfang Juli der normale Betrieb startet). Veranstaltungsräume: bis ca. 200 Personen sitzend, größter Saal „Bouquetin“ (160 m²). Zimmerzahl je nach Quelle 67–79. Preise: nicht gefunden.' }],
     ['laposch', { name: 'LaPosch', address: '', links: [{ label: 'Hochzeiten', url: 'https://www.laposch.com/de/genuss/hochzeiten/' }],
-      info: SRC + 'Gastgeber Amelie und Dominik Posch, Hotel nahe der Loisach (Region/Adresse noch klären). Hochzeitsseite vorhanden, Details noch nicht gelesen.' }],
+      main: 'Ort und Details noch offen', info: SRC + 'Gastgeber Amelie und Dominik Posch, Hotel nahe der Loisach (Region/Adresse noch klären). Hochzeitsseite vorhanden, Details noch nicht gelesen.' }],
     ['kolfuschgerhof', { name: 'Chalet Kolfuschgerhof', fav: true, address: 'Kolfuschg / Colfosco, Alta Badia, Südtirol (Italien)', links: [{ label: 'Online-Anfrage', url: 'https://www.chaletkolfuschgerhof.it/de/online-anfrage.asp' }],
-      info: SRC + 'In der Suche gefunden: „Kolfuschgerhof Mountain Resort“ (5★-Hotel in Kolfuschg, Junior-Suiten im Chalet-Stil). Ob das mit dem „Chalet Kolfuschgerhof“ identisch ist, noch prüfen. Favorit.' }],
+      main: 'Favorit – Haus noch eindeutig zuordnen, Hochzeit möglich?', info: SRC + 'In der Suche gefunden: „Kolfuschgerhof Mountain Resort“ (5★-Hotel in Kolfuschg, Junior-Suiten im Chalet-Stil). Ob das mit dem „Chalet Kolfuschgerhof“ identisch ist, noch prüfen. Favorit.' }],
     ['passieu', { name: 'La Ferme du Passieu', fav: true, address: 'Saint-Nicolas-la-Chapelle (Frankreich)', links: [{ label: 'Webseite', url: 'https://lafermedupassieu.com' }],
-      info: SRC + 'Laut Hochzeitsfotografen-Verzeichnis ein „Luxus-Hideaway“ und Hochzeitslocation, eher für kleinere Gesellschaften. Unterbringung, Preise, Kapazität: nicht gefunden. Favorit.' }],
+      main: 'Favorit – eher kleine Gesellschaft, Kapazität/Betten prüfen', info: SRC + 'Laut Hochzeitsfotografen-Verzeichnis ein „Luxus-Hideaway“ und Hochzeitslocation, eher für kleinere Gesellschaften. Unterbringung, Preise, Kapazität: nicht gefunden. Favorit.' }],
     ['chiemgauhof', { name: 'Chiemgauhof', fav: true, address: '', links: [{ label: 'Bildergalerie', url: 'https://www.chiemgauhof.com/de/bildergalerie.html' }],
-      info: 'Favorit. In der Websuche nichts Eindeutiges gefunden – Details folgen, sobald die Webseite gelesen werden kann.' }],
+      main: 'Favorit – Details folgen', info: 'Favorit. In der Websuche nichts Eindeutiges gefunden – Details folgen, sobald die Webseite gelesen werden kann.' }],
   ].map(([id, o]) => { PLACE_IDS[id] = 1; return mk(id, o); });
 
   window.SEED = { guests, places, tasks };
