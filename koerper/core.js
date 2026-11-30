@@ -448,6 +448,7 @@ function exHistory(id) {
 }
 const e1rm = s => (s.w || 0) * (1 + (s.r || 0) / 30);
 function setTxt(e, s) {
+  if (s.r == null && s.w == null && s.t != null && e.tr !== 't') return `${s.t} s`; // Zirkel: nur Zeit erfasst
   if (e.tr === 'wr') return `${num(s.w || 0)} kg × ${s.r || 0}`;
   if (e.tr === 'wt') return `${num(s.w || 0)} kg × ${s.t || 0} s`;
   if (e.tr === 't') return `${s.t || 0} s`;
@@ -504,6 +505,7 @@ function exSheet(id) {
       <p class="p">${esc(e.why || '')}</p></div>
     ${hist.length ? `<div class="card pad" style="margin-bottom:10px"><div class="sec">Dein Verlauf</div>${exTrend(e, hist)}${hist.slice(0, 5).map(h => `<div class="row" style="padding:4px 0;font-size:15px"><span class="muted">${fmtDay(h.ts)}</span><b>${esc(h.sets.map(s => setTxt(e, s).replace(' kg', '')).join(' · '))}</b></div>`).join('')}
       <div class="row" style="padding-top:8px;margin-top:6px;border-top:1px solid var(--line)"><span class="muted">Bestwert</span><b>${esc(setTxt(e, bestSet(e, hist.reduce((a, h) => a.concat(h.sets), []))))}</b></div></div>` : ''}
+    ${fxBox(id)}
     <div class="stack">
       ${S.active ? `<button class="btn primary" data-act="wAddEx" data-id="${id}">＋ Zum laufenden Workout</button>` : ''}
       ${e.tier !== 'D' && e.tier !== 'C' ? `<button class="btn ${S.active ? 'soft' : 'primary'}" data-act="exTimer" data-id="${id}">⏱ Mit Timer üben (${e.hold} s${e.sides ? ' je Seite' : ''})</button>` : ''}
