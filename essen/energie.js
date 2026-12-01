@@ -53,15 +53,46 @@ function enCum(p, t) {
   const a = p[i - 1], b = p[i];
   return a.v + (b.v - a.v) * (t - a.t) / (b.t - a.t);
 }
-const enSpan = p => (p.length >= 2 ? [p[0].t, p[p.length - 1].t] : null);
+// Wert eines Zählers zum Tag t. Innerhalb der Ablesungen linear; die Einspeisung in langen Lücken
+// folgt dem Verlauf der Solar-Erzeugung (Einspeisung ist ein fester Anteil davon). Nach der letzten Ablesung wird
+// mit dem Tempo der letzten ~3 Monate fortgeschrieben. Die Summen an den Ablesetagen bleiben immer exakt.
+function enCumF(sr, f, t) {
+  const p = sr[f]; if (!p.length) return 0;
+  const L = p[p.length - 1];
+  if (t > L.t) {
+    if (p.length < 2) return L.v;
+    let k = p.length - 2; while (k > 0 && L.t - p[k].t < 90) k--;
+    return L.v + (L.v - p[k].v) / (L.t - p[k].t) * (t - L.t);
+  }
+  if (f === 'e' && t > p[0].t && sr.s.length >= 2) {
+    let i = 1; while (p[i].t < t) i++;
+    const a = p[i - 1], b = p[i];
+    if (b.t - a.t > 20) {
+      const s0 = enCum(sr.s, a.t), s1 = enCum(sr.s, b.t);
+      if (s1 > s0) return a.v + (b.v - a.v) * (enCum(sr.s, t) - s0) / (s1 - s0);
+    }
+  }
+  return enCum(p, t);
+}
+const EN_GAP = 45; // ab so vielen Tagen ohne Ablesung gilt es als Lücke (Werte werden geschätzt)
+function enGaps(sr) {
+  const out = [];
+  for (const [f, name] of [['b', 'Netzbezug'], ['e', 'Einspeisung'], ['s', 'Solakon']]) {
+    const p = sr[f];
+    for (let i = 1; i < p.length; i++) if (p[i].t - p[i - 1].t > EN_GAP) out.push({ f, name, a: p[i - 1].t, b: p[i].t });
+    if (p.length) { const end = Math.max(...['b', 'e', 's'].map(g => sr[g].length ? sr[g][sr[g].length - 1].t : 0)); if (end - p[p.length - 1].t > 14) out.push({ f, name, a: p[p.length - 1].t, b: end, tail: true }); }
+  }
+  return out;
+}
 // Zeitfenster, in dem alle drei Zähler Werte haben (nur dort lässt sich Eigenverbrauch berechnen)
 function enWin(sr, a, b) {
-  let lo = a, hi = b;
-  for (const f of ['b', 'e', 's']) { const sp = enSpan(sr[f]); if (!sp) return null; lo = Math.max(lo, sp[0]); hi = Math.min(hi, sp[1]); }
+  const ps = ['b', 'e', 's'].map(f => sr[f]).filter(p => p.length);
+  if (!ps.length) return null;
+  const lo = Math.max(a, Math.min(...ps.map(p => p[0].t))), hi = Math.min(b, Math.max(...ps.map(p => p[p.length - 1].t)));
   return hi > lo ? [lo, hi] : null;
 }
 function enMetrics(sr, lo, hi, cfg) {
-  const d = f => Math.max(0, enCum(sr[f], hi) - enCum(sr[f], lo));
+  const d = f => Math.max(0, enCumF(sr, f, hi) - enCumF(sr, f, lo));
   const gen = d('s'), feedRaw = d('e'), feed = Math.min(feedRaw, gen), imp = d('b'), self = Math.max(0, gen - feed), total = imp + self, days = hi - lo;
   return { lo, hi, days, gen, feed, imp, self, total, quote: gen ? self / gen : 0, autarky: total ? self / total : 0,
     saving: self * cfg.price / 100, lost: feed * cfg.price / 100, spent: imp * cfg.price / 100, without: total * cfg.price / 100, co2: gen * cfg.co2 / 1000 };
@@ -78,15 +109,17 @@ function enBaseline(sr) {
 function enBounds(sr) {
   const all = [sr.b, sr.e, sr.s].filter(p => p.length);
   if (!all.length) return null;
-  const w = enWin(sr, -1e9, 1e9);
-  return { min: Math.min(...all.map(p => p[0].t)), max: Math.max(...all.map(p => p[p.length - 1].t)), start: w ? w[0] : Math.min(...all.map(p => p[0].t)), win: w };
+  const w = enWin(sr, -1e9, 1e9), min = Math.min(...all.map(p => p[0].t));
+  const sw = w && sr.s.length ? [Math.max(w[0], sr.s[0].t), w[1]] : w; // ab Inbetriebnahme des Balkonkraftwerks
+  return { min, max: Math.max(...all.map(p => p[p.length - 1].t)), start: sw ? sw[0] : min, win: sw && sw[1] > sw[0] ? sw : null, full: w };
 }
-const EN_RANGES = [['30', '30 Tage'], ['90', '90 Tage'], ['ytd', 'Jahr'], ['365', '12 Monate'], ['all', 'Seit Start'], ['custom', 'Eigener …']];
+const EN_RANGES = [['30', '30 Tage'], ['90', '90 Tage'], ['ytd', 'Jahr'], ['365', '12 Monate'], ['all', 'Seit Solar'], ['max', 'Alles'], ['custom', 'Eigener …']];
 function enRange(bd) {
   const r = S.ui.enR || 'all', anchor = bd.max, y = enUtc(anchor).getUTCFullYear();
   let a = bd.start, b = anchor;
   if (r === '30') a = anchor - 30; else if (r === '90') a = anchor - 90; else if (r === '365') a = anchor - 365;
   else if (r === 'ytd') a = enMonthStart(y, 0);
+  else if (r === 'max') a = bd.min;
   else if (r === 'custom') {
     const f = S.ui.enFrom && enDn(S.ui.enFrom), t = S.ui.enTo && enDn(S.ui.enTo);
     a = f || bd.start; b = t || anchor;
@@ -126,7 +159,7 @@ function enBucketTitle(bk, g) {
 
 /* Hochrechnung aufs Jahr: ab ~11 Monaten Daten gemessen, davor mit der typischen Jahreskurve des Solarertrags */
 function enAnnual(sr, cfg) {
-  const w = enWin(sr, -1e9, 1e9); if (!w) return null;
+  const w = enBounds(sr)?.win; if (!w) return null;
   const days = w[1] - w[0]; if (days < 14) return null;
   if (days >= 330) {
     const lo = Math.max(w[0], w[1] - 365), m = enMetrics(sr, lo, w[1], cfg), k = 365 / (w[1] - lo);
@@ -140,8 +173,8 @@ function enAnnual(sr, cfg) {
 }
 // Kumulierte Ersparnis (€) über die Zeit, für die Amortisationskurve
 function enSavingsCurve(sr, cfg, w) {
-  const base = enCum(sr.s, w[0]) - enCum(sr.e, w[0]), pts = [];
-  const at = t => Math.max(0, (enCum(sr.s, t) - enCum(sr.e, t)) - base) * cfg.price / 100;
+  const g = t => enCumF(sr, 's', t) - Math.min(enCumF(sr, 'e', t), enCumF(sr, 's', t)), base = g(w[0]), pts = [];
+  const at = t => Math.max(0, g(t) - base) * cfg.price / 100;
   for (let t = w[0]; t < w[1]; t += 7) pts.push([t, at(t)]);
   pts.push([w[1], at(w[1])]);
   return pts;
@@ -168,18 +201,40 @@ function enBarChart(items, parts, fmt) {
   const max = Math.max(0, ...items.map(it => it.vals.reduce((a, b) => a + b, 0))), { top, step } = enNice(max);
   const slot = iw / n, bw = Math.min(30, slot * 0.74), sel = ui.enSel;
   let s = enAxisY(top, step, v => (step < 1 ? fmtDec(v, 1) : fmtInt(v)));
-  const every = Math.max(1, Math.ceil(n / 6));
+  const every = Math.max(1, Math.ceil(n / 6)), pts = [];
   items.forEach((it, i) => {
     const x = EN_L + slot * i + (slot - bw) / 2; let y = EN_T + ih;
-    const cls = 'bar' + (it.part ? ' part' : '') + (sel != null && sel !== i ? ' dim' : '');
+    const cls = 'bar' + (it.part ? ' part' : '') + (it.est ? ' est' : '') + (sel != null && sel !== i ? ' dim' : '');
     it.vals.forEach((v, k) => {
       const h = (v / top) * ih; if (h <= 0) return; y -= h;
       s += `<rect class="${cls} ${parts[k].cls}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0.5, h).toFixed(1)}" rx="${Math.min(3, bw / 4).toFixed(1)}"/>`;
     });
     if (i % every === 0 || i === n - 1 && (n - 1) % every > every / 2) s += `<text class="xt" x="${(x + bw / 2).toFixed(1)}" y="${EN_H - 8}" text-anchor="middle">${esc(it.label)}</text>`;
+    if (n >= 3 && it.vals.length) { const tot = it.vals.reduce((a, b) => a + b, 0); pts.push([x + bw / 2, EN_T + ih - tot / top * ih, it.has]); }
     s += `<rect class="hit" data-act="enBar" data-i="${i}" x="${(EN_L + slot * i).toFixed(1)}" y="${EN_T}" width="${slot.toFixed(1)}" height="${ih + EN_B}"/>`;
   });
+  const ok = pts.filter(p => p[2]);
+  if (ok.length > 1) s += `<path class="trl" d="${ok.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('')}"/>` + ok.map(p => `<circle class="trd" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2"/>`).join('');
   return `<svg viewBox="0 0 ${EN_W} ${EN_H}" role="img" aria-label="Balkendiagramm">${s}</svg>`;
+}
+function enCumChart(R) {
+  const sr = R.sr, a = R.a, b = R.b, step = Math.max(1, Math.ceil((b - a) / 100)), ts = [];
+  for (let t = a; t < b; t += step) ts.push(t); ts.push(b);
+  const v = (f, t) => Math.max(0, enCumF(sr, f, t) - enCumF(sr, f, a));
+  const gen = t => v('s', t), feed = t => Math.min(v('e', t), gen(t)), imp = t => v('b', t);
+  const lines = [['c-self', 'Erzeugung', gen], ['c-feed', 'Eingespeist', feed], ['c-grid', 'Netzbezug', imp], ['c-use', 'Gesamtverbrauch', t => imp(t) + gen(t) - feed(t)]];
+  const max = Math.max(1, ...lines.map(l => l[2](b))), { top, step: ys } = enNice(max * 1.02);
+  const iw = EN_W - EN_L - EN_R, ih = EN_H - EN_T - EN_B, X = t => EN_L + (t - a) / Math.max(1, b - a) * iw, Y = x => EN_T + ih - x / top * ih;
+  let s = enAxisY(top, ys, x => fmtInt(x));
+  for (const g of enGaps(sr)) { const x0 = Math.max(a, g.a), x1 = Math.min(b, g.b); if (x1 > x0) s += `<rect class="gapband" x="${X(x0).toFixed(1)}" y="${EN_T}" width="${(X(x1) - X(x0)).toFixed(1)}" height="${ih}"/>`; }
+  const n = 5; for (let k = 0; k < n; k++) { const t = a + (b - a) * k / (n - 1); s += `<text class="xt" x="${X(t).toFixed(1)}" y="${EN_H - 8}" text-anchor="${k === 0 ? 'start' : k === n - 1 ? 'end' : 'middle'}">${enShort(Math.round(t))}</text>`; }
+  for (const [cls, , fn] of lines) {
+    s += `<path class="cl ${cls}" d="${ts.map((t, i) => `${i ? 'L' : 'M'}${X(t).toFixed(1)},${Y(fn(t)).toFixed(1)}`).join('')}"/>`;
+  }
+  for (const [f, cls] of [['b', 'c-grid'], ['s', 'c-self'], ['e', 'c-feed']]) for (const p of sr[f]) if (p.t >= a && p.t <= b) {
+    const fn = lines.find(l => l[0] === cls)[2]; s += `<circle class="rd ${cls}" cx="${X(p.t).toFixed(1)}" cy="${Y(fn(p.t)).toFixed(1)}" r="2.3"/>`;
+  }
+  return `<svg viewBox="0 0 ${EN_W} ${EN_H}" role="img" aria-label="Verlauf">${s}</svg>`;
 }
 function enLineChart(curve, proj, cost, payT) {
   const iw = EN_W - EN_L - EN_R, ih = EN_H - EN_T - EN_B;
@@ -202,45 +257,48 @@ let enCache = null; // Ergebnis der letzten Auswertung (für Tippen auf einen Ba
 function enReport() {
   const sr = enSeries(), cfg = enCfg(), bd = enBounds(sr);
   if (!bd) return null;
-  const [a, b] = enRange(bd), g = enGran(a, b);
+  const [a, b] = enRange(bd), g = enGran(a, b), gaps = enGaps(sr);
   const bks = enBuckets(sr, a, b, g).map(bk => {
     const w = enWin(sr, bk.a, bk.b);
-    return { ...bk, w, m: w ? enMetrics(sr, w[0], w[1], cfg) : null, cov: w ? (w[1] - w[0]) / (bk.b - bk.a) : 0 };
+    return { ...bk, est: gaps.filter(x => Math.min(x.b, bk.b) > Math.max(x.a, bk.a)).map(x => x.name).filter((n, i, ar) => ar.indexOf(n) === i), w, m: w ? enMetrics(sr, w[0], w[1], cfg) : null, cov: w ? (w[1] - w[0]) / (bk.b - bk.a) : 0 };
   });
   const rw = enWin(sr, a, b), m = rw ? enMetrics(sr, rw[0], rw[1], cfg) : null;
   const all = bd.win ? enMetrics(sr, bd.win[0], bd.win[1], cfg) : null;
-  return { sr, cfg, bd, a, b, g, bks, rw, m, all, annual: enAnnual(sr, cfg), base: enBaseline(sr) };
+  return { sr, cfg, bd, a, b, g, gaps, bks, rw, m, all, annual: enAnnual(sr, cfg), base: enBaseline(sr) };
 }
 function enModeItems(R) {
   const avg = !!S.ui.enAvg, mode = S.ui.enM || 'gen', items = [];
   for (const bk of R.bks) {
     const m = bk.m, div = avg ? Math.max(1, bk.w ? bk.w[1] - bk.w[0] : 1) : 1;
     const v = f => (m ? m[f] / div : 0);
-    items.push({ bk, label: enLabel(bk, R.g), part: bk.cov > 0 && bk.cov < 0.98, has: !!m,
+    items.push({ bk, label: enLabel(bk, R.g), part: bk.cov > 0 && bk.cov < 0.98, est: bk.est.length > 0, has: !!m,
       vals: mode === 'gen' ? [v('self'), v('feed')] : mode === 'use' ? [v('self'), v('imp')] : [v('saving')] });
   }
   return items;
 }
 function enReadout(R, items) {
   const mode = S.ui.enM || 'gen', avg = !!S.ui.enAvg, i = ui.enSel, unit = avg ? 'kWh/Tag' : 'kWh';
-  let m, title, days, partial = false;
-  if (i != null && items[i]) { const it = items[i]; m = it.bk.m; title = enBucketTitle(it.bk, R.g); days = it.bk.w ? it.bk.w[1] - it.bk.w[0] : 0; partial = it.part; }
+  let m, title, days, partial = false, est = [];
+  if (i != null && items[i]) { const it = items[i]; m = it.bk.m; title = enBucketTitle(it.bk, R.g); days = it.bk.w ? it.bk.w[1] - it.bk.w[0] : 0; partial = it.part; est = it.bk.est; }
   else { m = R.m; title = `${enShort(R.a)} – ${enShort(R.b)}`; days = m ? m.days : 0; }
   if (!m) return `<b>${esc(title)}</b><span>Keine Daten in diesem Zeitraum</span>`;
   const f = x => enKwh(avg ? x / Math.max(1, days) : x);
   const txt = mode === 'gen' ? `☀️ ${f(m.gen)} ${unit} erzeugt · davon ${f(m.self)} selbst genutzt (${enPct(m.quote)}), ${f(m.feed)} eingespeist`
     : mode === 'use' ? `🏠 ${f(m.total)} ${unit} verbraucht · ${f(m.self)} aus Solar (${enPct(m.autarky)}), ${f(m.imp)} aus dem Netz`
+    : mode === 'cum' ? `📈 ${f(m.gen)} kWh erzeugt, ${f(m.feed)} eingespeist, ${f(m.imp)} aus dem Netz, ${f(m.total)} verbraucht`
     : `💶 ${enEur(avg ? m.saving / Math.max(1, days) : m.saving, 2)}${avg ? '/Tag' : ''} gespart · ${f(m.self)} kWh Solarstrom selbst genutzt`;
-  return `<b>${esc(title)}</b><span>${txt}</span>${partial ? '<small>Zeitraum nur teilweise durch Ablesungen abgedeckt</small>' : ''}`;
+  return `<b>${esc(title)}</b><span>${txt}</span>${partial ? '<small>Zeitraum nur teilweise durch Ablesungen abgedeckt</small>' : ''}${est.length ? `<small>≈ geschätzt: Lücke bei ${esc(est.join(', '))} (Summen stimmen mit den Ablesungen)</small>` : ''}`;
 }
 function enChartHTML(R) {
   const mode = S.ui.enM || 'gen', items = enModeItems(R), avg = !!S.ui.enAvg;
+  if (mode === 'cum') return `<div class="en-readout" id="enReadout">${enReadout(R, items)}</div><div class="en-svg">${enCumChart(R)}</div>
+    <div class="en-legend"><span><i class="c-self"></i>Erzeugung</span><span><i class="c-feed"></i>Eingespeist</span><span><i class="c-grid"></i>Netzbezug</span><span><i class="c-use"></i>Gesamtverbrauch</span><span><i class="c-gap"></i>Lücke (geschätzt)</span><span class="muted">kWh seit Beginn</span></div>`;
   if (!R.m && !items.some(x => x.has)) return `<div class="empty small" style="padding:26px 10px">Für diesen Zeitraum fehlen Ablesungen. Für Erzeugung und Eigenverbrauch braucht es Werte von allen drei Zählern.</div>`;
   const parts = mode === 'gen' ? [{ cls: 'c-self' }, { cls: 'c-feed' }] : mode === 'use' ? [{ cls: 'c-self' }, { cls: 'c-grid' }] : [{ cls: 'c-sav' }];
   const legend = mode === 'gen' ? [['c-self', 'selbst genutzt'], ['c-feed', 'eingespeist (unvergütet)']] : mode === 'use' ? [['c-self', 'aus Solar'], ['c-grid', 'aus dem Netz']] : [['c-sav', 'Ersparnis']];
   return `<div class="en-readout" id="enReadout">${enReadout(R, items)}</div>
     <div class="en-svg" id="enSvg">${enBarChart(items, parts, null)}</div>
-    <div class="en-legend">${legend.map(([c, l]) => `<span><i class="${c}"></i>${l}</span>`).join('')}<span class="muted">${avg ? (mode === 'eur' ? '€ pro Tag' : 'kWh pro Tag') : mode === 'eur' ? 'Euro' : 'kWh'}</span></div>`;
+    <div class="en-legend">${legend.map(([c, l]) => `<span><i class="${c}"></i>${l}</span>`).join('')}${items.some(x => x.est) ? '<span><i class="c-gap"></i>geschätzt (Lücke)</span>' : ''}<span class="muted">${avg ? (mode === 'eur' ? '€ pro Tag' : 'kWh pro Tag') : mode === 'eur' ? 'Euro' : 'kWh'}</span></div>`;
 }
 const enTile = (e, label, val, sub, bar) => `<div class="card entile"><span class="et-l">${e} ${label}</span><b>${val}</b><small>${sub}</small>${bar != null ? `<div class="et-bar"><i style="width:${Math.min(100, bar * 100).toFixed(0)}%"></i></div>` : ''}</div>`;
 
@@ -321,6 +379,8 @@ function enInsights(R) {
   }
   if (an) out.push(['info', `Hochrechnung aufs Jahr: ca. ${fmtInt(an.gen)} kWh Erzeugung, davon ${fmtInt(an.self)} kWh selbst genutzt – das sind etwa ${enEur(an.saving)} Ersparnis${an.measured ? ' (aus den letzten 12 Monaten)' : ' (saisonal geschätzt)'}.${c.wp ? ` Spezifischer Ertrag: ${fmtInt(an.gen / (c.wp / 1000))} kWh je kWp.` : ''}`]);
   if (an && an.total) out.push(['info', `Stromverbrauch pro Jahr: ca. ${fmtInt(an.total)} kWh insgesamt, davon ${fmtInt(an.imp)} kWh aus dem Netz.`]);
+  const gp = R.gaps.filter(x => !x.tail);
+  if (gp.length) out.push(['info', `Lücken ohne Ablesung: ${gp.map(x => `${x.name} ${enShort(x.a)} bis ${enShort(x.b)} (${x.b - x.a} Tage)`).join('; ')}. Dort sind die Werte geschätzt (Einspeisung nach dem Solar-Verlauf, sonst gleichmäßig) – die Summen stimmen mit deinen Ablesungen. Trag Zwischenstände nach, werden die Monate genauer.`]);
   const last = Math.max(...S.energy.map(x => enDn(x.d))), ago = enDn(dkey(new Date())) - last;
   if (ago >= 21) out.push(['warn', `Die letzte Ablesung ist ${ago} Tage her – für genaue Monatswerte alle 2–4 Wochen ablesen.`]);
   return out;
@@ -356,11 +416,11 @@ function homeEnergyBody() {
     <div class="field"><label for="en-to">Bis</label><input id="en-to" type="date" data-change="enRange" value="${esc(enKey(R.b))}"></div></div>`;
   h += `<p class="small muted en-span" id="enSpan">${esc(enLong(R.a))} bis ${esc(enLong(R.b))} · ${R.b - R.a} Tage${R.m && R.m.days < (R.b - R.a) - 1 ? ` · Daten für ${R.m.days} Tage` : ''}</p>`;
   h += enTilesHTML(R);
-  h += `<div class="card en-chart"><div class="seg" style="margin-bottom:10px">${[['gen', 'Erzeugung'], ['use', 'Verbrauch'], ['eur', 'Ersparnis']].map(([k, l]) => `<button data-act="enMode" data-v="${k}" class="${mode === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <div class="en-ctl"><div class="seg en-gseg">${[['auto', 'Auto'], ['d', 'Tag'], ['w', 'Woche'], ['m', 'Monat']].map(([k, l]) => `<button data-act="enGran" data-v="${k}" class="${(S.ui.enG || 'auto') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+  h += `<div class="card en-chart"><div class="seg" style="margin-bottom:10px">${[['gen', 'Erzeugung'], ['use', 'Verbrauch'], ['eur', 'Ersparnis'], ['cum', 'Verlauf']].map(([k, l]) => `<button data-act="enMode" data-v="${k}" class="${mode === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="en-ctl"${mode === 'cum' ? ' hidden' : ''}><div class="seg en-gseg">${[['auto', 'Auto'], ['d', 'Tag'], ['w', 'Woche'], ['m', 'Monat']].map(([k, l]) => `<button data-act="enGran" data-v="${k}" class="${(S.ui.enG || 'auto') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       <button class="chip${avg ? ' on' : ''}" data-act="enAvg">Ø pro Tag</button></div>
     <div id="enChart">${enChartHTML(R)}</div>
-    <p class="small muted" style="margin:8px 0 0">Zwischen zwei Ablesungen wird gleichmäßig auf die Tage verteilt. Tippe auf einen Balken für Details.</p></div>`;
+    <p class="small muted" style="margin:8px 0 0">Zwischen zwei Ablesungen wird gleichmäßig auf die Tage verteilt. Die Linie verbindet die Balken. Lücken ohne Ablesung sind schraffiert und geschätzt – die Summen passen immer zu deinen Ablesungen. Tippe auf einen Balken für Details.</p></div>`;
   h += enRoiHTML(R);
   const ins = enInsights(R);
   if (ins.length) h += `<div class="section-t">Erkenntnisse</div><div class="card en-ins">${ins.map(([k, t]) => `<div class="en-i ${k}"><span>${enIcon[k]}</span><p>${esc(t)}</p></div>`).join('')}</div>`;
@@ -492,7 +552,7 @@ Object.assign(ACT, {
     if (el.dataset.v === 'custom' && enCache) { const R = enCache; S.ui.enFrom = enKey(R.a); S.ui.enTo = enKey(R.b); }
     ui.enSel = null; saveUI(); const y = window.scrollY; render(); window.scrollTo(0, y);
   },
-  enMode(el) { S.ui.enM = el.dataset.v; ui.enSel = null; saveUI(); enRefreshChart(); $$('.en-chart > .seg:first-child button').forEach(b => b.classList.toggle('on', b === el)); },
+  enMode(el) { S.ui.enM = el.dataset.v; ui.enSel = null; saveUI(); const y = window.scrollY; render(); window.scrollTo(0, y); },
   enGran(el) { S.ui.enG = el.dataset.v; ui.enSel = null; saveUI(); const y = window.scrollY; render(); window.scrollTo(0, y); },
   enAvg() { S.ui.enAvg = !S.ui.enAvg; saveUI(); const y = window.scrollY; render(); window.scrollTo(0, y); },
   enBar(el) { const i = +el.dataset.i; ui.enSel = ui.enSel === i ? null : i; enRefreshChart(); },
