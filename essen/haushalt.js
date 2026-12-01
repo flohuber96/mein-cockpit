@@ -27,13 +27,13 @@ const todoDueCount = () => { const t = dkey(new Date()); return S.todos.filter(x
 
 /* ───────── Haushalt: Ansicht ───────── */
 // Haushalt-Bereiche: Heute · Routinen · To-dos · Wissen (To-dos sind eine eigene Ansicht, aber derselbe Tab)
-const hhSeg = tab => `<div class="seg hhseg" style="margin-bottom:12px">${[['today', 'Heute'], ['all', 'Routinen'], ['todo', 'To-dos'], ['know', 'Wissen']].map(([k, l]) => k === 'todo'
+const hhSeg = tab => `<div class="seg hhseg" style="margin-bottom:12px">${[['today', 'Heute'], ['all', 'Routinen'], ['todo', 'To-dos'], ['know', 'Wissen'], ['energy', 'Energie']].map(([k, l]) => k === 'todo'
   ? `<button data-act="tab" data-view="todo" class="${tab === k ? 'on' : ''}">${l}</button>`
   : `<button data-act="hhTab" data-v="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 function viewHome() {
-  const tab = S.ui.hh === 'all' || S.ui.hh === 'know' ? S.ui.hh : 'today';
+  const tab = ['all', 'know', 'energy'].includes(S.ui.hh) ? S.ui.hh : 'today';
   return `${hhSeg(tab)}
-    <div id="hharea">${tab === 'all' ? homeAllHTML() : tab === 'know' ? homeKnowHTML() : homeTodayHTML()}</div>`;
+    <div id="hharea">${tab === 'all' ? homeAllHTML() : tab === 'know' ? homeKnowHTML() : tab === 'energy' ? homeEnergyBody() : homeTodayHTML()}</div>`;
 }
 const whoChips = () => `<div class="whoseg">${HH_WHO.map(w => `<button class="chip${(S.ui.hhWho || '') === w ? ' on' : ''}" data-act="hhWho" data-v="${w}">${w ? (w === 'Fee' ? '👩 ' : '👨 ') + w : '👫 Alle'}</button>`).join('')}</div>`;
 function rtRow(r, opts = {}) {
