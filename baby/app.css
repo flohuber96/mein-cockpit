@@ -415,3 +415,48 @@ body.locked .toast.show{transform:translate(-50%,0)}
 .bars.dist .bar.sel i{opacity:1}
 .dist-note{font-size:12.5px;color:var(--t2);margin:8px 0 0}
 .chart .bars .bar{padding:0 1px}
+
+/* Mengen-Buttons: 5 gleich breite, hohe Felder */
+.form .chiprow.mlchips{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;overflow:visible}
+.form .chiprow.mlchips .chip{padding:0;min-height:56px;font-size:19px;font-weight:800;border-radius:14px;display:flex;align-items:center;justify-content:center}
+
+/* Windel/Baden: drei Felder */
+.form .tgs.k3 .tg.row{flex-direction:column;gap:2px;font-size:14px;min-height:64px}
+.form .tgs.k3 .tg.row .e{font-size:24px}
+
+/* Vitamin D für den angezeigten Tag (auch rückwirkend) */
+.vitday{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:12px 14px;margin:0 0 8px;border-radius:14px;border:1.5px dashed var(--acc);background:var(--card);font-size:14px;font-weight:700;color:var(--acc-t);text-align:left}
+.vitday .ck{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--acc)}
+.vitday.on{border:1.5px solid var(--ok);background:var(--ok-soft);color:var(--ok)}
+.vitday.on .ck{border-color:var(--ok);background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/14px no-repeat}
+
+/* Körpermaße */
+.figwrap{display:flex;justify-content:center;margin:2px 0 6px}
+.babyfig{width:min(100%,260px);height:auto;max-height:300px}
+.figwrap.small .babyfig{width:min(70%,190px)}
+.babyfig .bd *{fill:var(--card2);stroke:var(--line);stroke-width:1.5}
+.babyfig .bd .eye{fill:var(--t2);stroke:none}
+.babyfig .bd .mouth{fill:none;stroke:var(--t2);stroke-width:2;stroke-linecap:round}
+.babyfig .mk{cursor:pointer}
+.babyfig .mk path{fill:none;stroke:var(--acc);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 7}
+.babyfig .mk circle{fill:var(--acc);stroke:var(--bg);stroke-width:2}
+.babyfig .mk.filled path{stroke-dasharray:none}
+.babyfig .mk.act path,.babyfig .mk path:hover{stroke-dasharray:none;stroke-width:5}
+.babyfig .mk.act circle{r:7}
+.babyfig .mt{font-size:12px;font-weight:700;fill:var(--t2)}
+.babyfig .mt.act{fill:var(--acc-t);font-weight:800}
+.mfin{display:flex;align-items:center;gap:8px}
+.mfin input{flex:1;min-width:0}
+.mfin span{flex:none;width:34px;font-size:14px;font-weight:700;color:var(--t2)}
+.measadd{display:grid;grid-template-columns:1fr 64px 52px;gap:8px}
+.grow2{display:block;padding:12px 14px;cursor:pointer;font-variant-numeric:tabular-nums}
+.grow2+.grow2{border-top:1px solid var(--line)}
+.grow2 .gh{display:flex;align-items:baseline;gap:10px}
+.grow2 .gh small{flex:1;color:var(--t2);font-size:12px}
+.grow2 .gh .del{margin-left:auto;color:var(--t3);font-size:22px;padding:0 6px}
+.gvs{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:8px}
+.gv{display:flex;flex-direction:column;background:var(--card2);border-radius:10px;padding:5px 10px;min-width:70px}
+.gv small{font-size:11px;color:var(--t2);font-weight:600}
+.gv b{font-size:15px;font-weight:800}
+.babyfig .bd{pointer-events:none}
+.babyfig .mk path{pointer-events:stroke;stroke-linecap:round}
