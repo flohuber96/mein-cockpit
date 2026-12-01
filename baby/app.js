@@ -58,7 +58,7 @@ const KEY = 'baby.v1';
 function fresh() {
   return {
     v: 1, sid: uid(), log: [], todos: [], growth: [], vitd: {},
-    settings: { name: '', birth: '', theme: 'auto', vitd: true, feedInt: 180, feedFrom: 'start', nightOn: false, nightInt: 240, scoops: 3, water: 90, stufe: 7, how: 'auto', measOn: 'g,cm,kopf', measCustom: '[]' },
+    settings: { name: '', birth: '', theme: 'auto', vitd: true, feedInt: 180, feedFrom: 'start', nightOn: false, nightInt: 240, scoops: 3, water: 90, stufe: 7, how: 'auto', sex: '', measOn: 'g,cm,kopf', measCustom: '[]' },
     ui: { view: 'today' },
   };
 }
@@ -279,7 +279,7 @@ function draftToEntry(f, main) {
 const hasContent = x => x.kinds.length || x.poo || x.pee || x.bath || x.ml || x.note;
 
 /* ───────── Rendering ───────── */
-const TITLES = { today: 'Heute', stats: 'Statistik', more: 'Einstellungen' };
+const TITLES = { today: 'Heute', stats: 'Statistik', wissen: 'Wissen', more: 'Einstellungen' };
 function render() {
   if (!TITLES[S.ui.view]) S.ui.view = 'today'; // z. B. früher geöffnete To-do-Seite
   const v = S.ui.view;
@@ -291,6 +291,7 @@ function render() {
   const main = $('#main');
   if (v === 'today') { main.innerHTML = viewToday(); updateFeedCard(Date.now()); }
   if (v === 'stats') main.innerHTML = viewStats();
+  if (v === 'wissen') main.innerHTML = viewWissen();
   if (v === 'more') main.innerHTML = viewMore();
 }
 
@@ -550,6 +551,9 @@ function measFields(rec, on) {
 }
 
 function growthHTML() {
+  return curvesHTML() + growthListHTML();
+}
+function growthListHTML() {
   const g = [...S.growth].sort((a, b) => b.d.localeCompare(a.d));
   const ms = allMeas();
   let h = `<div class="section-t">Körpermaße<span><button data-act="measSettings">⚙︎ Auswahl</button> <button data-act="growthAdd">+ Messung</button></span></div>`;
@@ -610,6 +614,7 @@ function viewMore() {
   return `<div class="section-t">Baby</div>
   <div class="card">
     <label class="setting"><span class="lbl">Name</span><input type="text" data-change="name" value="${esc(st.name)}" placeholder="optional"></label>
+    <div class="setting"><span class="lbl">Geschlecht</span><div class="seg">${[['f', 'Mädchen'], ['m', 'Junge']].map(([k, n]) => `<button data-act="sexSet" data-v="${k}" class="${st.sex === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
     <label class="setting"><span class="lbl">Geburtstag</span><input type="date" data-change="birth" value="${st.birth}"></label>
   </div>
   <div class="section-t">Fläschchen-Rezept (Standard)</div>
@@ -776,6 +781,9 @@ const ACT = {
   // Statistik
   statDays(el) { S.ui.statDays = +el.dataset.n; save(); const y = window.scrollY; render(); window.scrollTo(0, y); },
   statSel(el) { ui.statSel[el.dataset.c] = +el.dataset.i; const y = window.scrollY; render(); window.scrollTo(0, y); },
+  sexSet(el) { S.settings.sex = S.settings.sex === el.dataset.v && S.ui.view === 'more' ? '' : el.dataset.v; save(); const y = window.scrollY; render(); window.scrollTo(0, y); },
+  curveSet(el) { S.ui.curve = el.dataset.k; save(); const y = window.scrollY; render(); window.scrollTo(0, y); },
+  cpSet(el) { ui.cp = +el.dataset.m; const d = $('#devWrap'); if (d) d.outerHTML = devHTML(); },
   growthAdd() { openGrowth(null); },
   growthEdit(el) { openGrowth(S.growth.find(g => g.id === el.dataset.id)); },
   measSettings() { openMeasSheet(); },
@@ -925,7 +933,7 @@ if (window.Cloud) Cloud.init({
     for (const [k, [p, arr]] of Object.entries(CLOUD_ARR)) for (const x of S[arr]) m[p + x.id] = { kind: k, data: x };
     for (const d of Object.keys(S.vitd)) if (S.vitd[d]) m['v:' + d] = { kind: 'vitd', data: true };
     const st = {}, def = fresh().settings;
-    for (const k of ['name', 'birth', 'vitd', 'feedInt', 'nightOn', 'nightInt', 'scoops', 'water', 'stufe', 'how', 'measOn', 'measCustom']) st[k] = S.settings[k];
+    for (const k of ['name', 'birth', 'vitd', 'feedInt', 'nightOn', 'nightInt', 'scoops', 'water', 'stufe', 'how', 'sex', 'measOn', 'measCustom']) st[k] = S.settings[k];
     m.settings = { kind: 'settings', data: st, soft: Object.keys(st).every(k => st[k] === def[k]) };
     return m;
   },
