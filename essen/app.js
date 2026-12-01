@@ -30,7 +30,7 @@ const meal = k => MEALS.find(m => m.k === k) || MEALS[2];
 const VIEWS = ['plan', 'recipes', 'shop', 'home', 'todo', 'more'];
 const TAB_ORDER = ['plan', 'recipes', 'shop', 'home'];
 const SORTS = ['name', 'time', 'kcal', 'protein', 'pp', 'ns', 'veg'];
-const APP_VERSION = '6.1';
+const APP_VERSION = '6.2';
 const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const isStr = x => typeof x === 'string' && x !== '';
 const isNum = x => typeof x === 'number' && isFinite(x);
@@ -203,7 +203,7 @@ const boot = { notice: '', saveWarned: false, rebuilt: false };
 const newSid = () => 's' + uid();
 function fresh() {
   return {
-    v: 2, sid: newSid(), recipes: [], over: {}, hidden: [], favs: [], plan: {}, shop: [], recent: [], votes: { Fee: {}, Flo: {} }, todos: [], routines: [],
+    v: 2, sid: newSid(), recipes: [], over: {}, hidden: [], favs: [], plan: {}, shop: [], recent: [], votes: { Fee: {}, Flo: {} }, todos: [], routines: [], energy: [],
     settings: { meals: ['m', 'a'], servings: 2, pantry: 'Salz\nPfeffer\nWasser\nÖl\nOlivenöl' },
     ui: { view: 'plan', hideHint: false, open: {}, sort: 'name' },
   };
@@ -323,6 +323,16 @@ function cleanRoutine(r) {
   if (!isDay(r.snooze)) delete o.snooze;
   return o;
 }
+function cleanEnergy(x) {
+  if (!isObj(x) || !isStr(x.id) || !isDay(x.d)) return null;
+  const f = ['b', 'e', 's'], okv = v => v === undefined || (isNum(v) && v >= 0);
+  if (!f.some(k => isNum(x[k]))) return null;
+  if (f.every(k => okv(x[k])) && (x.n === undefined || typeof x.n === 'string')) return x;
+  const o = { id: x.id, d: x.d };
+  for (const k of f) if (isNum(+x[k]) && x[k] !== null && x[k] !== '' && +x[k] >= 0) o[k] = +x[k];
+  if (typeof x.n === 'string' && x.n) o.n = x.n;
+  return f.some(k => k in o) ? o : null;
+}
 function sanitize(s) {
   const f = fresh();
   if (!isObj(s)) return f;
@@ -333,6 +343,7 @@ function sanitize(s) {
   s.plan = cleanPlan(s.plan);
   s.todos = cleanList(s.todos, cleanTodo);
   s.routines = cleanList(s.routines, cleanRoutine);
+  s.energy = cleanList(s.energy, cleanEnergy);
   s.over = isObj(s.over) ? s.over : {};
   for (const id of Object.keys(s.over)) { const c = cleanRecipe(s.over[id]); if (c) s.over[id] = c; else delete s.over[id]; }
   s.hidden = uniqStrs(s.hidden); s.favs = uniqStrs(s.favs);
@@ -361,7 +372,7 @@ function sanitize(s) {
   s.ui = u;
   return s;
 }
-const hasContent = s => !!((s.todos || []).length || (s.routines || []).length || s.recipes.length || s.shop.length || Object.keys(s.plan).length || s.favs.length || s.hidden.length || Object.keys(s.over).length || Object.values(s.votes).some(v => Object.keys(v).length));
+const hasContent = s => !!((s.energy || []).length || (s.todos || []).length || (s.routines || []).length || s.recipes.length || s.shop.length || Object.keys(s.plan).length || s.favs.length || s.hidden.length || Object.keys(s.over).length || Object.values(s.votes).some(v => Object.keys(v).length));
 
 /* Sicherungen auf dem Gerät: einmal täglich automatisch und vor jedem großen Eingriff. */
 function snapshots() {
@@ -389,7 +400,7 @@ function snapInfo(d) {
   const n = (x, one, many) => `${x} ${x === 1 ? one : many}`;
   const meals = Object.values(d.plan || {}).reduce((a, day) => a + Object.keys(day || {}).length, 0);
   const votes = Object.values(d.votes || {}).reduce((a, v) => a + Object.keys(v || {}).length, 0);
-  return [n((d.recipes || []).length, 'eigenes Rezept', 'eigene Rezepte'), n(meals, 'geplantes Essen', 'geplante Essen'), n((d.shop || []).length, 'Artikel', 'Artikel'), votes ? n(votes, 'Bewertung', 'Bewertungen') : '', (d.todos || []).length ? n(d.todos.length, 'To-do', 'To-dos') : '', (d.routines || []).length ? n(d.routines.length, 'Routine', 'Routinen') : ''].filter(Boolean).join(' · ');
+  return [n((d.recipes || []).length, 'eigenes Rezept', 'eigene Rezepte'), n(meals, 'geplantes Essen', 'geplante Essen'), n((d.shop || []).length, 'Artikel', 'Artikel'), votes ? n(votes, 'Bewertung', 'Bewertungen') : '', (d.todos || []).length ? n(d.todos.length, 'To-do', 'To-dos') : '', (d.routines || []).length ? n(d.routines.length, 'Routine', 'Routinen') : '', (d.energy || []).length ? n(d.energy.length, 'Ablesung', 'Ablesungen') : ''].filter(Boolean).join(' · ');
 }
 
 function load() {
@@ -619,7 +630,7 @@ function renderView() {
   });
   $$('.gear-btn').forEach(b => b.classList.toggle('on', b.dataset.view === v));
   $('#hact').innerHTML = (window.Cloud ? Cloud.badge() : '') + (v === 'recipes' ? `<button class="hbtn" data-act="recipeNew" aria-label="Neues Rezept" title="Neues Rezept">${ICON.plus}</button>`
-    : v === 'home' ? `<button class="hbtn" data-act="rtNew" aria-label="Neue Routine" title="Neue Routine">${ICON.plus}</button>`
+    : v === 'home' ? (S.ui.hh === 'energy' ? `<button class="hbtn" data-act="enNew" aria-label="Neue Ablesung" title="Neue Ablesung">${ICON.plus}</button>` : `<button class="hbtn" data-act="rtNew" aria-label="Neue Routine" title="Neue Routine">${ICON.plus}</button>`)
     : v === 'shop' ? `<button class="hbtn" data-act="shopShare" aria-label="Liste teilen" title="Liste teilen">${ICON.share}</button>` : '');
   const main = $('#main');
   if (v === 'plan') main.innerHTML = viewPlan();
@@ -1994,12 +2005,12 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 /* ───────── Online-Datenbank (../shared/cloud.js) ───────── */
-const CLOUD_LIST = { recipe: ['r:', 'recipes'], shop: ['s:', 'shop'], todo: ['t:', 'todos'], routine: ['u:', 'routines'] };
+const CLOUD_LIST = { recipe: ['r:', 'recipes'], shop: ['s:', 'shop'], todo: ['t:', 'todos'], routine: ['u:', 'routines'], energy: ['e:', 'energy'] };
 const CLOUD_SET = { hidden: ['h:', 'hidden'], fav: ['f:', 'favs'] };
 if (window.Cloud) Cloud.init({
   app: 'essen',
-  kinds: ['recipe', 'shop', 'todo', 'routine', 'hidden', 'fav', 'over', 'plan', 'vote', 'recent', 'settings'],
-  protect: ['todo', 'routine'], // ältere App-Versionen kennen sie nicht – deren Löschungen nicht übernehmen
+  kinds: ['recipe', 'shop', 'todo', 'routine', 'energy', 'hidden', 'fav', 'over', 'plan', 'vote', 'recent', 'settings'],
+  protect: ['todo', 'routine', 'energy'], // ältere App-Versionen kennen sie nicht – deren Löschungen nicht übernehmen
   records() {
     const m = {};
     for (const [k, [p, arr]] of Object.entries(CLOUD_LIST)) for (const x of S[arr]) m[p + x.id] = { kind: k, data: x };
@@ -2041,7 +2052,7 @@ if (window.Cloud) Cloud.init({
   // Sicherheitsnetz: verschwindet (ohne Einkaufsliste) mehr, als übrig bleibt, wird erst nachgefragt
   guardDeletes(dels) {
     const gone = dels.filter(d => d.kind !== 'shop').length;
-    const left = S.recipes.length + S.favs.length + S.hidden.length + Object.keys(S.over).length + S.todos.length + S.routines.length
+    const left = S.recipes.length + S.favs.length + S.hidden.length + Object.keys(S.over).length + S.todos.length + S.routines.length + S.energy.length
       + Object.values(S.plan).reduce((a, d) => a + Object.keys(d).length, 0) + Object.values(S.votes).reduce((a, v) => a + Object.keys(v).length, 0);
     return gone >= 25 && gone > left;
   },
