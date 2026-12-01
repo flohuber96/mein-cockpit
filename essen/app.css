@@ -842,3 +842,14 @@ details.soon[open] summary::before{content:"▾ "}
 .help.ok{color:var(--ok)}
 .help.bad{color:var(--red-t);font-weight:600}
 .en-row small b,.en-row .rt-main small b{display:inline;font-size:inherit}
+
+.en-svg .trl{fill:none;stroke:var(--t1);stroke-width:1.5;opacity:.55;stroke-linejoin:round}
+.en-svg .trd{fill:var(--card);stroke:var(--t1);stroke-width:1.2;opacity:.8}
+.en-svg .bar.est{stroke:var(--card);stroke-width:1;stroke-dasharray:2 2;fill-opacity:.7}
+.en-svg .gapband{fill:var(--t3);opacity:.14}
+.en-svg .cl{fill:none;stroke-width:2.1;stroke-linejoin:round;stroke-linecap:round}
+.en-svg .cl.c-self{stroke:var(--en-self)}.en-svg .cl.c-feed{stroke:var(--en-feed)}.en-svg .cl.c-grid{stroke:var(--en-grid)}.en-svg .cl.c-use{stroke:var(--t1);stroke-dasharray:5 3;opacity:.7}
+.en-svg .rd{stroke:var(--card);stroke-width:1}
+.c-use{background:var(--t1);fill:var(--t1)}
+.c-gap{background:repeating-linear-gradient(45deg,var(--t3) 0 2px,transparent 2px 4px)!important;border:1px solid var(--t3)}
+.en-ctl[hidden]{display:none}
