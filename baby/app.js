@@ -58,7 +58,7 @@ const KEY = 'baby.v1';
 function fresh() {
   return {
     v: 1, sid: uid(), log: [], todos: [], growth: [], vitd: {},
-    settings: { name: '', birth: '', theme: 'auto', vitd: true, feedInt: 180, feedFrom: 'start', nightOn: false, nightInt: 240, scoops: 3, water: 90, stufe: 7, how: 'auto' },
+    settings: { name: '', birth: '', theme: 'auto', vitd: true, feedInt: 180, feedFrom: 'start', nightOn: false, nightInt: 240, scoops: 3, water: 90, stufe: 7, how: 'auto', measOn: 'g,cm,kopf', measCustom: '[]' },
     ui: { view: 'today' },
   };
 }
@@ -122,7 +122,7 @@ function nextSide() {
 
 function dayStats(key) {
   const d0 = fromKey(key).getTime(), d1 = addDays(fromKey(key), 1).getTime();
-  const st = { feeds: 0, ml: 0, breastMin: 0, sleepMs: 0, pee: 0, poo: 0, L: 0, R: 0 };
+  const st = { feeds: 0, ml: 0, breastMin: 0, sleepMs: 0, pee: 0, poo: 0, bath: 0, L: 0, R: 0 };
   for (const x of S.log) {
     const inDay = x.s >= d0 && x.s < d1;
     if (isSleep(x)) { const a = Math.max(x.s, d0), b = Math.min(endOf(x), d1); if (b > a) st.sleepMs += b - a; }
@@ -133,6 +133,7 @@ function dayStats(key) {
     if (!isSleep(x)) { if (x.side.includes('L')) st.L++; if (x.side.includes('R')) st.R++; }
     if (x.pee) st.pee++;
     if (x.poo) st.poo++;
+    if (x.bath) st.bath++;
   }
   return st;
 }
@@ -193,7 +194,7 @@ function confirmSheet(text, okLabel, onOk) {
 function newDraft(day) {
   const main = !day;
   return { id: null, day: day || dkey(new Date()), von: '', vonSet: !main, feed: true, side: [], ml: 0,
-    how: null, pu: null, wa: null, st: null, poo: false, pee: false, note: '', mix: false, e: null, old: [], pristine: main };
+    how: null, pu: null, wa: null, st: null, poo: false, pee: false, bath: false, note: '', mix: false, e: null, old: [], pristine: main };
 }
 let F = newDraft(), E = null;
 const formOf = fid => fid === 'edit' ? E : F;
@@ -210,7 +211,7 @@ const recText = r => r.how === 'hand' ? `${num(r.pu)} Löffel · ${r.wa} ml` : `
 function draftFromEntry(x) {
   return {
     id: x.id, day: dkey(new Date(x.s)), von: hm(x.s), vonSet: true, feed: isFeed(x), side: [...x.side], ml: x.ml || 0,
-    how: isFeed(x) ? entryHow(x) : null, pu: x.pu ?? null, wa: x.wa ?? null, st: x.st ?? null, poo: !!x.poo, pee: !!x.pee, note: x.note || '',
+    how: isFeed(x) ? entryHow(x) : null, pu: x.pu ?? null, wa: x.wa ?? null, st: x.st ?? null, poo: !!x.poo, pee: !!x.pee, bath: !!x.bath, note: x.note || '',
     mix: false, e: x.e || null, old: [...x.kinds], pristine: false,
   };
 }
@@ -236,10 +237,11 @@ function formHTML(f, fid) {
       <span class="stufe">${r.how === 'hand' ? `${num(r.pu)} Löffel` : `Stufe ${num(r.st)}`}</span>
       <div class="stepper"><button type="button" data-act="mlStep" data-n="-10" aria-label="10 ml weniger">−</button><label><input type="number" inputmode="numeric" min="0" max="999" placeholder="0" data-in="ml" value="${ml}"><span>ml</span></label><button type="button" data-act="mlStep" data-n="10" aria-label="10 ml mehr">+</button></div>
     </div>
-    <div class="chiprow">${[30, 40, 50, 60, 70, 80, 90, 100, 110, 120].map(n => `<button type="button" class="chip ${f.ml === n ? 'on' : ''}" data-act="mlSet" data-n="${n}">${n}</button>`).join('')}</div>
-    <div class="tgs k2">
+    <div class="chiprow mlchips">${[30, 60, 90, 120, 150].map(n => `<button type="button" class="chip ${f.ml === n ? 'on' : ''}" data-act="mlSet" data-n="${n}">${n}</button>`).join('')}</div>
+    <div class="tgs k3">
       <button type="button" class="tg row ${f.poo ? 'on' : ''}" data-act="diaper" data-k="poo" aria-pressed="${f.poo}"><span class="e">💩</span>Groß</button>
       <button type="button" class="tg row ${f.pee ? 'on' : ''}" data-act="diaper" data-k="pee" aria-pressed="${f.pee}"><span class="e">💧</span>Klein</button>
+      <button type="button" class="tg row ${f.bath ? 'on' : ''}" data-act="diaper" data-k="bath" aria-pressed="${f.bath}"><span class="e">🛁</span>Baden</button>
     </div>
     <input class="note" type="text" data-in="note" value="${esc(f.note)}" placeholder="Notiz (optional) – z. B. gespuckt, Temperatur …" enterkeyhint="done">
     ${main ? `<button class="btn primary save" data-act="saveMain">✓ Eintragen</button>`
@@ -270,11 +272,11 @@ function draftToEntry(f, main) {
   const r = rec(f);
   return {
     id: f.id || uid(), s, e: f.e && f.e > s ? f.e : null, kinds: KINDS.map(k => k.k).filter(k => kinds.includes(k)),
-    side: feeding ? [...f.side] : [], ml: f.ml > 0 ? f.ml : null, poo: f.poo, pee: f.pee, note: f.note.trim(), run: false,
+    side: feeding ? [...f.side] : [], ml: f.ml > 0 ? f.ml : null, poo: f.poo, pee: f.pee, ...(f.bath ? { bath: true } : {}), note: f.note.trim(), run: false,
     ...(feeding ? (r.how === 'hand' ? { how: 'hand', pu: r.pu, wa: r.wa } : { how: 'auto', st: r.st, wa: r.wa }) : {}),
   };
 }
-const hasContent = x => x.kinds.length || x.poo || x.pee || x.ml || x.note;
+const hasContent = x => x.kinds.length || x.poo || x.pee || x.bath || x.ml || x.note;
 
 /* ───────── Rendering ───────── */
 const TITLES = { today: 'Heute', stats: 'Statistik', more: 'Einstellungen' };
@@ -384,7 +386,8 @@ function logHTML() {
     <div><b>${st.pee}</b><span>💧 Klein</span></div>
     <div><b>${st.poo}</b><span>💩 Groß</span></div>
   </div>
-  ${S.vitd[ui.day] || st.sleepMs || st.breastMin ? `<div class="daysum-x">${[S.vitd[ui.day] ? '☀️ Vitamin D gegeben' : '', st.breastMin ? '🤱 ' + fmtDur(st.breastMin * MIN) : '', st.sleepMs ? '😴 ' + fmtDur(st.sleepMs) : ''].filter(Boolean).join(' · ')}</div>` : ''}`;
+  ${[st.bath ? '🛁 ' + (st.bath > 1 ? st.bath + '× ' : '') + 'Baden' : '', st.breastMin ? '🤱 ' + fmtDur(st.breastMin * MIN) : '', st.sleepMs ? '😴 ' + fmtDur(st.sleepMs) : ''].filter(Boolean).length ? `<div class="daysum-x">${[st.bath ? '🛁 ' + (st.bath > 1 ? st.bath + '× ' : '') + 'Baden' : '', st.breastMin ? '🤱 ' + fmtDur(st.breastMin * MIN) : '', st.sleepMs ? '😴 ' + fmtDur(st.sleepMs) : ''].filter(Boolean).join(' · ')}</div>` : ''}
+  ${S.settings.vitd ? `<button class="vitday ${S.vitd[ui.day] ? 'on' : ''}" data-act="vitd" data-day="${ui.day}" aria-pressed="${!!S.vitd[ui.day]}"><i class="ck"></i>☀️ Vitamin D ${S.vitd[ui.day] ? 'gegeben' : 'nicht gegeben – antippen zum Nachtragen'}</button>` : ''}`;
   if (!items.length) {
     h += `<div class="card empty"><div class="big">${isToday ? '🌙' : '📭'}</div><b>${isToday ? 'Noch keine Einträge heute' : 'Keine Einträge an diesem Tag'}</b>${isToday ? 'Oben ausfüllen und auf „Eintragen“ tippen.' : ''}</div>`;
   } else {
@@ -398,15 +401,15 @@ function rowHTML(x) {
   const feed = isFeed(x);
   const how = entryHow(x);
   const custom = feed && (x.pu || x.st) && (how === 'hand' ? (x.pu !== S.settings.scoops || x.wa !== S.settings.water) : ((x.st ?? S.settings.stufe) !== S.settings.stufe || (x.wa ?? S.settings.water) !== S.settings.water));
-  const icon = feed ? '🍼' : isSleep(x) ? '😴' : x.poo || x.pee ? '🧷' : '📝';
+  const icon = feed ? '🍼' : isSleep(x) ? '😴' : x.poo || x.pee ? '🧷' : x.bath ? '🛁' : '📝';
   // Fläschchen ist der Normalfall: nur das Symbol. Text nur bei Windel/Notiz und alten Arten (Brust, Zusatz, Schlaf)
-  const label = feed ? (x.kinds.some(k => k !== 'flasche' && FEED.includes(k)) ? kindNames(x) : '') : isSleep(x) ? 'Schlaf' : x.poo || x.pee ? 'Windel' : 'Notiz';
+  const label = feed ? (x.kinds.some(k => k !== 'flasche' && FEED.includes(k)) ? kindNames(x) : '') : isSleep(x) ? 'Schlaf' : x.poo || x.pee ? 'Windel' : x.bath ? 'Baden' : 'Notiz';
   return `<button class="lrow" data-act="edit" data-id="${x.id}">
     <span class="lt">${hm(x.s)}</span>
     <span class="lk"><i>${icon}</i><span>${esc(label)}${feed && (x.pu || x.st) && (custom || how === 'hand') ? `<small class="mix ${custom ? '' : 'std'}">${how === 'hand' ? `Hand · ${num(x.pu)} Lö.` : `Stufe ${num(x.st ?? S.settings.stufe)}`} · ${x.wa ?? S.settings.water} ml</small>` : ''}</span></span>
     <span class="ls">${x.side.map(sd => `<i>${sd}</i>`).join('')}</span>
     <span class="lm">${x.ml ? `${x.ml}<small> ml</small>` : ''}</span>
-    <span class="ld">${x.poo ? '💩' : ''}${x.pee ? '💧' : ''}</span>
+    <span class="ld">${x.poo ? '💩' : ''}${x.pee ? '💧' : ''}${x.bath ? '🛁' : ''}</span>
     ${x.note ? `<span class="lnote">📝 ${esc(x.note)}</span>` : ''}
   </button>`;
 }
@@ -497,19 +500,106 @@ function viewStats() {
   h += growthHTML();
   return h;
 }
+/* ── Körpermaße ── */
+// Jede Messung speichert nur die ausgefüllten Werte: g = Gramm, alle anderen in cm (oder eigene Einheit)
+const MEAS = [
+  { k: 'g', name: 'Gewicht', unit: 'g', ph: 'z. B. 3850', int: true },
+  { k: 'cm', name: 'Größe', unit: 'cm', ph: 'z. B. 54,5' },
+  { k: 'kopf', name: 'Kopfumfang', unit: 'cm', ph: 'z. B. 36' },
+  { k: 'brust', name: 'Brustumfang', unit: 'cm', ph: 'z. B. 35' },
+  { k: 'bauch', name: 'Bauchumfang', unit: 'cm', ph: 'z. B. 34' },
+  { k: 'arm', name: 'Oberarm', unit: 'cm', ph: 'z. B. 11' },
+  { k: 'bein', name: 'Oberschenkel', unit: 'cm', ph: 'z. B. 17' },
+  { k: 'hand', name: 'Handlänge', unit: 'cm', ph: 'z. B. 6' },
+  { k: 'fuss', name: 'Fußlänge', unit: 'cm', ph: 'z. B. 7,5' },
+];
+const customMeas = () => { try { const c = JSON.parse(S.settings.measCustom); return Array.isArray(c) ? c : []; } catch (e) { return []; } };
+const allMeas = () => [...MEAS, ...customMeas().map(c => ({ ...c, ph: 'Wert' }))];
+const measOn = () => String(S.settings.measOn || '').split(',').filter(Boolean);
+const measVal = (m, v) => m.k === 'g' ? `${Number(v).toLocaleString('de-DE')} g` : `${num(v)} ${m.unit}`;
+
+// Anschauliche Baby-Grafik: die Messstellen sind farbige Linien, Antippen springt zum Eingabefeld
+function babyFigure(active, on, vals) {
+  const has = k => on.includes(k), cls = k => `mk ${active === k ? 'act' : ''} ${vals && vals[k] ? 'filled' : ''}`;
+  const lbl = (k, x, y, t, anchor) => has(k) ? `<text class="mt" data-m="${k}" x="${x}" y="${y}" text-anchor="${anchor || 'start'}">${t}</text>` : '';
+  return `<svg class="babyfig" viewBox="-30 0 270 282" role="img" aria-label="Baby mit Messstellen">
+    <g class="bd">
+      <ellipse cx="62" cy="168" rx="15" ry="38" transform="rotate(14 62 168)"/><ellipse cx="138" cy="168" rx="15" ry="38" transform="rotate(-14 138 168)"/>
+      <circle cx="46" cy="214" r="11"/><circle cx="154" cy="214" r="11"/>
+      <rect x="64" y="108" width="72" height="92" rx="34"/>
+      <rect x="68" y="188" width="30" height="58" rx="15"/><rect x="102" y="188" width="30" height="58" rx="15"/>
+      <ellipse cx="82" cy="256" rx="21" ry="9"/><ellipse cx="118" cy="256" rx="21" ry="9"/>
+      <circle cx="100" cy="62" r="44"/>
+      <circle class="eye" cx="84" cy="64" r="3.6"/><circle class="eye" cx="116" cy="64" r="3.6"/>
+      <path class="mouth" d="M91 82q9 8 18 0"/>
+    </g>
+    ${has('kopf') ? `<g class="${cls('kopf')}" data-act="measFocus" data-m="kopf"><path d="M52 50q48 -15 96 0"/><circle cx="148" cy="50" r="5"/></g>${lbl('kopf', 156, 38, 'Kopf')}` : ''}
+    ${has('brust') ? `<g class="${cls('brust')}" data-act="measFocus" data-m="brust"><path d="M60 134h80"/><circle cx="140" cy="134" r="5"/></g>${lbl('brust', 150, 138, 'Brust')}` : ''}
+    ${has('bauch') ? `<g class="${cls('bauch')}" data-act="measFocus" data-m="bauch"><path d="M62 170h76"/><circle cx="138" cy="170" r="5"/></g>${lbl('bauch', 148, 174, 'Bauch')}` : ''}
+    ${has('arm') ? `<g class="${cls('arm')}" data-act="measFocus" data-m="arm"><path d="M38 142l30 6"/><circle cx="38" cy="142" r="5"/></g>${lbl('arm', 30, 130, 'Arm', 'end')}` : ''}
+    ${has('hand') ? `<g class="${cls('hand')}" data-act="measFocus" data-m="hand"><path d="M34 214h24"/><circle cx="34" cy="214" r="5"/></g>${lbl('hand', 22, 236, 'Hand', 'end')}` : ''}
+    ${has('bein') ? `<g class="${cls('bein')}" data-act="measFocus" data-m="bein"><path d="M102 208h30"/><circle cx="132" cy="208" r="5"/></g>${lbl('bein', 150, 212, 'Bein')}` : ''}
+    ${has('fuss') ? `<g class="${cls('fuss')}" data-act="measFocus" data-m="fuss"><path d="M98 272h42"/><circle cx="98" cy="272" r="5"/></g>${lbl('fuss', 150, 276, 'Fuß')}` : ''}
+    ${has('cm') ? `<g class="${cls('cm')}" data-act="measFocus" data-m="cm"><path d="M-14 14v250M-22 22l8 -8 8 8M-22 256l8 8 8 -8"/></g>${lbl('cm', -14, 8, 'Länge', 'middle')}` : ''}
+  </svg>`;
+}
+
+function measFields(rec, on) {
+  const shown = allMeas().filter(m => on.includes(m.k) || (rec && rec[m.k]));
+  return shown.map(m => `<div class="field mf"><label for="mf_${m.k}">${esc(m.name)}</label><div class="mfin"><input id="mf_${m.k}" type="text" name="m_${m.k}" inputmode="${m.int ? 'numeric' : 'decimal'}" placeholder="${esc(m.ph)}" value="${rec && rec[m.k] ? String(rec[m.k]).replace('.', ',') : ''}" data-meas="${m.k}"><span>${esc(m.unit)}</span></div></div>`).join('');
+}
+
 function growthHTML() {
   const g = [...S.growth].sort((a, b) => b.d.localeCompare(a.d));
-  let h = `<div class="section-t">Wachstum<button data-act="growthAdd">+ Messung</button></div>`;
-  if (!g.length) return h + `<div class="card empty"><div class="big">⚖️</div><b>Noch keine Messung</b>Gewicht und Größe, z. B. von der Hebamme oder U-Untersuchung.</div>`;
+  const ms = allMeas();
+  let h = `<div class="section-t">Körpermaße<span><button data-act="measSettings">⚙︎ Auswahl</button> <button data-act="growthAdd">+ Messung</button></span></div>`;
+  if (!g.length) return h + `<div class="card empty"><div class="big">📏</div><b>Noch keine Messung</b>Gewicht, Größe, Kopf- oder Fußumfang … z. B. von der Hebamme oder U-Untersuchung.</div>`;
   h += `<div class="card">${g.map((x, i) => {
     const prev = g.slice(i + 1).find(p => p.g);
     const diff = x.g && prev ? x.g - prev.g : null;
     const days = prev ? Math.round((fromKey(x.d) - fromKey(prev.d)) / DAY) : 0;
-    return `<div class="grow"><span><b>${fmtDate(fromKey(x.d))} ${fromKey(x.d).getFullYear()}</b>${diff != null ? `<small>${diff >= 0 ? '+' : ''}${diff} g in ${days} T.${days ? ` (${diff >= 0 ? '+' : ''}${Math.round(diff / days * 7)} g/Woche)` : ''}</small>` : ''}</span>
-      <span>${x.g ? `<b>${x.g.toLocaleString('de-DE')}</b> g` : ''}</span><span>${x.cm ? `${num(x.cm)} cm` : ''}</span>
-      <button class="del" data-act="growthDel" data-id="${x.id}" aria-label="Löschen">×</button></div>`;
+    const vals = ms.filter(m => x[m.k]).map(m => `<span class="gv"><small>${esc(m.name)}</small><b>${esc(measVal(m, x[m.k]))}</b></span>`).join('');
+    return `<div class="grow2" data-act="growthEdit" data-id="${x.id}"><div class="gh"><b>${fmtDate(fromKey(x.d))} ${fromKey(x.d).getFullYear()}</b>${diff != null ? `<small>${diff >= 0 ? '+' : ''}${diff} g in ${days} T.${days ? ` (${diff >= 0 ? '+' : ''}${Math.round(diff / days * 7)} g/Woche)` : ''}</small>` : ''}<button class="del" data-act="growthDel" data-id="${x.id}" aria-label="Löschen">×</button></div><div class="gvs">${vals}</div></div>`;
   }).join('')}</div>`;
   return h;
+}
+
+function openGrowth(rec) {
+  const on = measOn();
+  openSheet({
+    title: rec ? 'Messung bearbeiten' : 'Messung',
+    body: `<form data-form="growth"><input type="hidden" name="id" value="${rec ? rec.id : ''}">
+      <div class="figwrap">${babyFigure(null, on, rec)}</div>
+      <p class="small muted" style="text-align:center;margin:0 0 10px">Linie antippen oder Feld wählen – leere Felder einfach auslassen.</p>
+      <div class="field"><label>Datum</label><input type="date" name="d" value="${rec ? rec.d : dkey(new Date())}" required></div>
+      ${measFields(rec, on)}
+      <button type="button" class="btn soft" style="width:100%;margin-bottom:8px" data-act="measSettings">⚙︎ Messwerte auswählen / hinzufügen</button>
+      <button class="btn primary" style="width:100%">Speichern</button></form>`,
+  });
+}
+// Grafik hervorheben, sobald ein Feld aktiv ist
+document.addEventListener('focusin', e => {
+  const k = e.target.dataset && e.target.dataset.meas; if (!k) return;
+  $$('.babyfig [data-m]').forEach(n => n.classList.toggle('act', n.dataset.m === k));
+});
+
+function measSheetBody() {
+  const on = measOn(), cs = customMeas();
+  const row = (m, custom) => `<label class="setting"><span><span class="lbl">${esc(m.name)}</span><br><span class="sub">${esc(m.unit)}${custom ? ' · eigene' : ''}</span></span>${custom ? `<button type="button" class="del" data-act="measDel" data-k="${m.k}" aria-label="Löschen" style="margin-right:8px;font-size:22px;color:var(--t3)">×</button>` : ''}<span class="switch"><input type="checkbox" data-change="measOn" data-k="${m.k}" ${on.includes(m.k) ? 'checked' : ''}><i></i></span></label>`;
+  return `<div id="measSheet">
+    <div class="figwrap small">${babyFigure(null, on)}</div>
+    <div class="card">${MEAS.map(m => row(m)).join('')}${cs.map(c => row(c, true)).join('')}</div>
+    <div class="section-t" style="margin-top:14px">Eigenen Wert hinzufügen</div>
+    <div class="card" style="padding:12px 14px">
+      <div class="measadd"><input id="measNew" type="text" placeholder="z. B. Halsumfang" enterkeyhint="done"><input id="measUnit" type="text" placeholder="cm" value="cm"><button class="btn primary" data-act="measAdd">＋</button></div>
+    </div>
+    <button class="btn primary" style="width:100%;margin-top:14px" data-act="closeSheet">Fertig</button>
+  </div>`;
+}
+function openMeasSheet() { openSheet({ title: 'Messwerte', body: measSheetBody() }); }
+function refreshMeas() {
+  const b = document.getElementById('measSheet'); if (b) b.outerHTML = measSheetBody();
+  if (S.ui.view === 'more') render();
 }
 
 /* (To-do-Seite entfernt; gespeicherte Aufgaben bleiben in S.todos erhalten) */
@@ -528,6 +618,8 @@ function viewMore() {
     <div class="setting"><span class="lbl">✋ Per Hand: Löffel</span><span class="mini"><button data-act="defStep" data-k="scoops" data-n="-1" aria-label="weniger">−</button><b>${num(st.scoops)}</b><small>Löffel</small><button data-act="defStep" data-k="scoops" data-n="1" aria-label="mehr">+</button></span></div>
     <div class="setting"><span><span class="lbl">Wasser</span><br><span class="sub">für Automat und per Hand</span></span><span class="mini"><button data-act="defStep" data-k="water" data-n="-10" aria-label="weniger">−</button><b>${st.water}</b><small>ml</small><button data-act="defStep" data-k="water" data-n="10" aria-label="mehr">+</button></span></div>
   </div>
+  <div class="section-t">Körpermaße</div>
+  <div class="card"><button class="setting" style="width:100%;text-align:left" data-act="measSettings"><span><span class="lbl">Messwerte auswählen</span><br><span class="sub">${measOn().length} aktiv · Kopf, Brust, Fuß … oder eigene hinzufügen</span></span><span class="sub">›</span></button></div>
   <div class="section-t">Anzeige</div>
   <div class="card">
     <div class="setting"><span class="lbl">Design</span><div class="seg">${[['auto', 'Auto'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, n]) => `<button data-act="theme" data-v="${k}" class="${th === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
@@ -603,8 +695,8 @@ function dayText(key) {
   const d0 = fromKey(key).getTime(), d1 = d0 + DAY, st = dayStats(key), d = fromKey(key);
   const items = S.log.filter(x => x.s >= d0 && x.s < d1).sort((a, b) => a.s - b.s);
   let t = `${S.settings.name ? S.settings.name + ' – ' : ''}${DAYS[d.getDay()]}, ${fmtDate(d)}\n`;
-  t += `🍼 ${st.feeds} Mahlzeiten${st.ml ? `, ${st.ml} ml` : ''}${st.breastMin ? `, ${fmtDur(st.breastMin * MIN)} gestillt` : ''}\n💧 ${st.pee} · 💩 ${st.poo}\n\n`;
-  t += items.map(x => `${hm(x.s)}${x.e ? '–' + hm(x.e) : ''}  ${[kindNames(x), x.side.join('+'), x.ml ? x.ml + ' ml' : '', x.pu ? `${num(x.pu)} Lö./${x.wa} ml Wasser` : '', x.poo ? '💩' : '', x.pee ? '💧' : '', x.note].filter(Boolean).join(' · ')}`).join('\n');
+  t += `🍼 ${st.feeds} Mahlzeiten${st.ml ? `, ${st.ml} ml` : ''}${st.breastMin ? `, ${fmtDur(st.breastMin * MIN)} gestillt` : ''}\n💧 ${st.pee} · 💩 ${st.poo}${st.bath ? ' · 🛁 ' + st.bath : ''}\n\n`;
+  t += items.map(x => `${hm(x.s)}${x.e ? '–' + hm(x.e) : ''}  ${[kindNames(x), x.side.join('+'), x.ml ? x.ml + ' ml' : '', x.pu ? `${num(x.pu)} Lö./${x.wa} ml Wasser` : '', x.poo ? '💩' : '', x.pee ? '💧' : '', x.bath ? '🛁 Baden' : '', x.note].filter(Boolean).join(' · ')}`).join('\n');
   return t;
 }
 
@@ -674,7 +766,7 @@ const ACT = {
   feedSettings() { openSheet({ title: 'Mahlzeiten-Timer', body: feedSheetBody() }); },
   feedStep(el) { const k = el.dataset.k; S.settings[k] = Math.max(30, Math.min(480, S.settings[k] + +el.dataset.n)); vib(); feedChanged(); },
   feedSet(el) { S.settings[el.dataset.k] = +el.dataset.v; vib(); feedChanged(); },
-  vitd() { const k = dkey(new Date()); if (S.vitd[k]) delete S.vitd[k]; else S.vitd[k] = true; vib(); commit(); },
+  vitd(el) { const k = el.dataset.day || dkey(new Date()); if (S.vitd[k]) delete S.vitd[k]; else S.vitd[k] = true; vib(); commit(); },
   async shareDay() {
     const text = dayText(S.ui.view === 'today' ? ui.day : dkey(new Date()));
     if (navigator.share) { try { await navigator.share({ text }); } catch (e) { /* abgebrochen */ } return; }
@@ -684,14 +776,18 @@ const ACT = {
   // Statistik
   statDays(el) { S.ui.statDays = +el.dataset.n; save(); const y = window.scrollY; render(); window.scrollTo(0, y); },
   statSel(el) { ui.statSel[el.dataset.c] = +el.dataset.i; const y = window.scrollY; render(); window.scrollTo(0, y); },
-  growthAdd() {
-    openSheet({
-      title: 'Messung', body: `<form data-form="growth">
-        <div class="field"><label>Datum</label><input type="date" name="d" value="${dkey(new Date())}" required></div>
-        <div class="field"><label>Gewicht in Gramm</label><input type="number" name="g" inputmode="numeric" placeholder="z. B. 3850"></div>
-        <div class="field"><label>Größe in cm</label><input type="text" name="cm" inputmode="decimal" placeholder="z. B. 54,5"></div>
-        <button class="btn primary" style="width:100%">Speichern</button></form>`,
-    });
+  growthAdd() { openGrowth(null); },
+  growthEdit(el) { openGrowth(S.growth.find(g => g.id === el.dataset.id)); },
+  measSettings() { openMeasSheet(); },
+  measFocus(el) { const i = $(`.sheet [name="m_${el.dataset.m}"]`); if (i) { i.focus(); i.scrollIntoView({ block: 'center', behavior: 'smooth' }); } },
+  measAdd() {
+    const n = $('#measNew'), u = $('#measUnit'), name = n.value.trim(); if (!name) { toast('Bitte einen Namen eingeben'); return; }
+    const c = customMeas(); const k = 'c_' + uid(); c.push({ k, name, unit: u.value.trim() || 'cm' });
+    S.settings.measCustom = JSON.stringify(c); S.settings.measOn = [...measOn(), k].join(','); save(); refreshMeas();
+  },
+  measDel(el) {
+    S.settings.measCustom = JSON.stringify(customMeas().filter(c => c.k !== el.dataset.k));
+    S.settings.measOn = measOn().filter(k => k !== el.dataset.k).join(','); save(); refreshMeas();
   },
   growthDel(el) {
     const before = S.growth.map(g => ({ ...g }));
@@ -708,10 +804,10 @@ const ACT = {
   importData() { $('#importFile').click(); },
   exportCsv() {
     const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rows = [['Datum', 'Von', 'Bis', 'Dauer (min)', 'Art', 'Seite', 'Getrunken (ml)', 'Zubereitung', 'Stufe', 'Pulver (Löffel)', 'Wasser (ml)', 'Groß', 'Klein', 'Notiz']];
+    const rows = [['Datum', 'Von', 'Bis', 'Dauer (min)', 'Art', 'Seite', 'Getrunken (ml)', 'Zubereitung', 'Stufe', 'Pulver (Löffel)', 'Wasser (ml)', 'Groß', 'Klein', 'Baden', 'Notiz']];
     for (const x of [...S.log].sort((a, b) => a.s - b.s)) {
       const d = new Date(x.s);
-      rows.push([`${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`, hm(x.s), x.e ? hm(x.e) : '', x.e ? Math.round((x.e - x.s) / MIN) : '', kindNames(x), x.side.join('+'), x.ml || '', isFeed(x) && (x.pu || x.st) ? (entryHow(x) === 'hand' ? 'per Hand' : 'Automat') : '', x.st || '', x.pu || '', x.wa || '', x.poo ? 'x' : '', x.pee ? 'x' : '', x.note]);
+      rows.push([`${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`, hm(x.s), x.e ? hm(x.e) : '', x.e ? Math.round((x.e - x.s) / MIN) : '', kindNames(x), x.side.join('+'), x.ml || '', isFeed(x) && (x.pu || x.st) ? (entryHow(x) === 'hand' ? 'per Hand' : 'Automat') : '', x.st || '', x.pu || '', x.wa || '', x.poo ? 'x' : '', x.pee ? 'x' : '', x.bath ? 'x' : '', x.note]);
     }
     const csv = '﻿' + rows.map(r => r.map(q).join(';')).join('\r\n');
     exportFile(csv, `baby-protokoll-${dkey(new Date())}.csv`, 'text/csv', 'Baby-Protokoll');
@@ -741,9 +837,16 @@ function importData(file) {
 
 const FORMS = {
   growth(form) {
-    const g = parseInt(form.g.value, 10) || null, cm = parseFloat(form.cm.value.replace(',', '.')) || null;
-    if (!g && !cm) { toast('Gewicht oder Größe eingeben'); return; }
-    S.growth.push({ id: uid(), d: form.d.value || dkey(new Date()), g, cm }); save(); closeSheet(); render();
+    const rec = { id: form.elements.id.value || uid(), d: form.elements.d.value || dkey(new Date()) };
+    for (const m of allMeas()) {
+      const el = form.elements['m_' + m.k]; if (!el) continue;
+      const v = m.k === 'g' ? parseInt(el.value, 10) : parseFloat(String(el.value).replace(',', '.'));
+      if (v > 0) rec[m.k] = v;
+    }
+    if (Object.keys(rec).length <= 2) { toast('Mindestens einen Wert eingeben'); return; }
+    const i = S.growth.findIndex(g => g.id === rec.id);
+    if (i >= 0) S.growth[i] = rec; else S.growth.push(rec);
+    save(); closeSheet(); render();
   },
 };
 
@@ -751,6 +854,7 @@ const CHANGE = {
   name(el) { S.settings.name = el.value.trim(); save(); render(); },
   birth(el) { S.settings.birth = el.value; save(); render(); },
   vitdOn(el) { S.settings.vitd = el.checked; save(); },
+  measOn(el) { const k = el.dataset.k, on = measOn().filter(x => x !== k); if (el.checked) on.push(k); S.settings.measOn = on.join(','); save(); refreshMeas(); },
   nightOn(el) { S.settings.nightOn = el.checked; feedChanged(); },
 };
 
@@ -821,7 +925,7 @@ if (window.Cloud) Cloud.init({
     for (const [k, [p, arr]] of Object.entries(CLOUD_ARR)) for (const x of S[arr]) m[p + x.id] = { kind: k, data: x };
     for (const d of Object.keys(S.vitd)) if (S.vitd[d]) m['v:' + d] = { kind: 'vitd', data: true };
     const st = {}, def = fresh().settings;
-    for (const k of ['name', 'birth', 'vitd', 'feedInt', 'nightOn', 'nightInt', 'scoops', 'water', 'stufe', 'how']) st[k] = S.settings[k];
+    for (const k of ['name', 'birth', 'vitd', 'feedInt', 'nightOn', 'nightInt', 'scoops', 'water', 'stufe', 'how', 'measOn', 'measCustom']) st[k] = S.settings[k];
     m.settings = { kind: 'settings', data: st, soft: Object.keys(st).every(k => st[k] === def[k]) };
     return m;
   },
