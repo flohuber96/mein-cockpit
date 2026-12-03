@@ -57,7 +57,7 @@ const kindNames = x => x.kinds.map(k => kind(k).name).join(' + ');
 const KEY = 'baby.v1';
 function fresh() {
   return {
-    v: 1, sid: uid(), log: [], todos: [], growth: [], vitd: {},
+    v: 1, sid: uid(), log: [], todos: [], growth: [], vitd: {}, prog: {},
     settings: { name: '', birth: '', theme: 'auto', vitd: true, feedInt: 180, feedFrom: 'start', nightOn: false, nightInt: 240, scoops: 3, water: 90, stufe: 7, how: 'auto', sex: '', measOn: 'g,cm,kopf', measCustom: '[]' },
     ui: { view: 'today' },
   };
@@ -69,6 +69,7 @@ function migrate(s) {
   m.log = arr(m.log).filter(x => x && x.id && x.s).map(x => ({ ...x, kinds: arr(x.kinds), side: arr(x.side), run: false }));
   m.todos = arr(m.todos); m.growth = arr(m.growth);
   if (!m.vitd || typeof m.vitd !== 'object') m.vitd = {};
+  if (!m.prog || typeof m.prog !== 'object') m.prog = {};
   if (!m.sid) m.sid = uid();
   return m;
 }
@@ -276,7 +277,7 @@ function draftToEntry(f, main) {
     ...(feeding ? (r.how === 'hand' ? { how: 'hand', pu: r.pu, wa: r.wa } : { how: 'auto', st: r.st, wa: r.wa }) : {}),
   };
 }
-const hasContent = x => x.kinds.length || x.poo || x.pee || x.bath || x.ml || x.note;
+const hasContent = x => x.kinds.length || x.poo || x.pee || x.bath || x.ml || x.note || isHealth(x);
 
 /* ───────── Rendering ───────── */
 const TITLES = { today: 'Heute', stats: 'Statistik', wissen: 'Wissen', more: 'Einstellungen' };
@@ -367,6 +368,7 @@ function statusHTML() {
       <div class="card kd"><small>🧷 Letzte Windel</small>${ld ? `<b><span data-ago="${ld.s}">${fmtDur(now - ld.s)}</span> her</b><span class="kd-sub">${what}</span>` : '<b>–</b><span class="kd-sub">noch keine eingetragen</span>'}</div>
       ${S.settings.vitd ? `<button class="card vitbtn ${vitOn ? 'on' : ''}" data-act="vitd" aria-pressed="${vitOn}"><i class="ck"></i><b>Vit. D</b><small>${vitOn ? 'gegeben' : 'abhaken'}</small></button>` : ''}
     </div>
+    ${healthCardHTML()}
   </div>`;
 }
 function logHTML() {
@@ -399,6 +401,7 @@ function logHTML() {
   return h;
 }
 function rowHTML(x) {
+  if (isHealth(x) && !isFeed(x) && !x.poo && !x.pee && !x.bath) return healthRow(x);
   const feed = isFeed(x);
   const how = entryHow(x);
   const custom = feed && (x.pu || x.st) && (how === 'hand' ? (x.pu !== S.settings.scoops || x.wa !== S.settings.water) : ((x.st ?? S.settings.stufe) !== S.settings.stufe || (x.wa ?? S.settings.water) !== S.settings.water));
@@ -498,6 +501,7 @@ function viewStats() {
     <tr><th>Tag</th><th>🍼</th><th>ml</th><th>💧</th><th>💩</th></tr>
     ${keys.map((k, i) => { const x = st[i], d = fromKey(k); return `<tr><td>${DAYS_S[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.</td><td>${x.feeds}</td><td>${x.ml}</td><td>${x.pee}</td><td>${x.poo}</td></tr>`; }).reverse().join('')}
   </table></div></details>`;
+  h += healthStatsHTML();
   h += growthHTML();
   return h;
 }
@@ -701,7 +705,7 @@ function dayText(key) {
   const items = S.log.filter(x => x.s >= d0 && x.s < d1).sort((a, b) => a.s - b.s);
   let t = `${S.settings.name ? S.settings.name + ' – ' : ''}${DAYS[d.getDay()]}, ${fmtDate(d)}\n`;
   t += `🍼 ${st.feeds} Mahlzeiten${st.ml ? `, ${st.ml} ml` : ''}${st.breastMin ? `, ${fmtDur(st.breastMin * MIN)} gestillt` : ''}\n💧 ${st.pee} · 💩 ${st.poo}${st.bath ? ' · 🛁 ' + st.bath : ''}\n\n`;
-  t += items.map(x => `${hm(x.s)}${x.e ? '–' + hm(x.e) : ''}  ${[kindNames(x), x.side.join('+'), x.ml ? x.ml + ' ml' : '', x.pu ? `${num(x.pu)} Lö./${x.wa} ml Wasser` : '', x.poo ? '💩' : '', x.pee ? '💧' : '', x.bath ? '🛁 Baden' : '', x.note].filter(Boolean).join(' · ')}`).join('\n');
+  t += items.map(x => `${hm(x.s)}${x.e ? '–' + hm(x.e) : ''}  ${[kindNames(x), x.side.join('+'), x.ml ? x.ml + ' ml' : '', x.pu ? `${num(x.pu)} Lö./${x.wa} ml Wasser` : '', x.poo ? '💩' : '', x.pee ? '💧' : '', x.bath ? '🛁 Baden' : '', x.temp ? '🌡️ ' + fmtT(x.temp) : '', x.med ? '💊 ' + x.med : '', x.sym && x.sym.length ? '🤒 ' + x.sym.join(', ') : '', x.note].filter(Boolean).join(' · ')}`).join('\n');
   return t;
 }
 
@@ -746,6 +750,7 @@ const ACT = {
   },
   edit(el) {
     const x = S.log.find(e => e.id === el.dataset.id); if (!x) return;
+    if (isHealth(x) && !isFeed(x) && !x.poo && !x.pee && !x.bath) { openHealth(x); return; }
     E = draftFromEntry(x);
     openSheet({ title: 'Eintrag bearbeiten', body: formHTML(E, 'edit'), onClose: () => { E = null; } });
   },
@@ -782,7 +787,20 @@ const ACT = {
   statDays(el) { S.ui.statDays = +el.dataset.n; save(); const y = window.scrollY; render(); window.scrollTo(0, y); },
   statSel(el) { ui.statSel[el.dataset.c] = +el.dataset.i; const y = window.scrollY; render(); window.scrollTo(0, y); },
   sexSet(el) { S.settings.sex = S.settings.sex === el.dataset.v && S.ui.view === 'more' ? '' : el.dataset.v; save(); const y = window.scrollY; render(); window.scrollTo(0, y); },
-  curveSet(el) { S.ui.curve = el.dataset.k; save(); const y = window.scrollY; render(); window.scrollTo(0, y); },
+  curveSet(el) { S.ui.curve = el.dataset.k; ui.curvePt = null; save(); const y = window.scrollY; render(); window.scrollTo(0, y); },
+  curveRange(el) { S.ui.curveRange = +el.dataset.n; save(); const y = window.scrollY; render(); window.scrollTo(0, y); },
+  curvePt(el) { ui.curvePt = +el.dataset.i; const b = $('#curveBox'); if (b) b.innerHTML = curveBox(); },
+  areaSet(el) { ui.area = el.dataset.k; const d = $('#areaWrap'); if (d) d.outerHTML = areaHTML(); },
+  progToggle(el) { const k = el.dataset.k; if (S.prog[k]) delete S.prog[k]; else S.prog[k] = dkey(new Date()); vib(); save(); const d = $('#devWrap'); if (d) d.outerHTML = devHTML(); },
+  // Gesundheit
+  healthAdd() { openHealth(null); },
+  healthSave, healthDel,
+  hNow() { HD.day = dkey(new Date()); HD.von = hm(Date.now()); const f = $('#healthForm'); if (f) { $('[data-hin=day]', f).value = HD.day; $('[data-hin=von]', f).value = HD.von; } rateUpdate(); },
+  tStep(el) { const cur = HD.temp || 37.0; HD.temp = tempRounded(Math.max(34, Math.min(42.5, cur + +el.dataset.n))); const i = $('[data-hin=temp]'); if (i) i.value = num(HD.temp); vib(5); rateUpdate(); },
+  tmSet(el) { HD.tm = el.dataset.k; $$('.tmchips .chip').forEach(c => c.classList.toggle('on', c.dataset.k === HD.tm)); rateUpdate(); },
+  medPick(el) { const v = el.dataset.v, i = $('[data-hin=med]'), dose = (HD.med.match(/[0-9].*$/) || [''])[0]; HD.med = dose ? v + ' ' + dose : v; if (i) { i.value = HD.med; i.focus(); } },
+  symTog(el) { const v = el.dataset.v, i = HD.sym.indexOf(v); if (i >= 0) HD.sym.splice(i, 1); else HD.sym.push(v); el.classList.toggle('on', i < 0); },
+  tempRange(el) { S.ui.tempRange = +el.dataset.n; save(); const y = window.scrollY; render(); window.scrollTo(0, y); },
   cpSet(el) { ui.cp = +el.dataset.m; const d = $('#devWrap'); if (d) d.outerHTML = devHTML(); },
   growthAdd() { openGrowth(null); },
   growthEdit(el) { openGrowth(S.growth.find(g => g.id === el.dataset.id)); },
@@ -812,10 +830,10 @@ const ACT = {
   importData() { $('#importFile').click(); },
   exportCsv() {
     const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rows = [['Datum', 'Von', 'Bis', 'Dauer (min)', 'Art', 'Seite', 'Getrunken (ml)', 'Zubereitung', 'Stufe', 'Pulver (Löffel)', 'Wasser (ml)', 'Groß', 'Klein', 'Baden', 'Notiz']];
+    const rows = [['Datum', 'Von', 'Bis', 'Dauer (min)', 'Art', 'Seite', 'Getrunken (ml)', 'Zubereitung', 'Stufe', 'Pulver (Löffel)', 'Wasser (ml)', 'Groß', 'Klein', 'Baden', 'Temperatur (°C)', 'Messart', 'Medikament', 'Symptome', 'Notiz']];
     for (const x of [...S.log].sort((a, b) => a.s - b.s)) {
       const d = new Date(x.s);
-      rows.push([`${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`, hm(x.s), x.e ? hm(x.e) : '', x.e ? Math.round((x.e - x.s) / MIN) : '', kindNames(x), x.side.join('+'), x.ml || '', isFeed(x) && (x.pu || x.st) ? (entryHow(x) === 'hand' ? 'per Hand' : 'Automat') : '', x.st || '', x.pu || '', x.wa || '', x.poo ? 'x' : '', x.pee ? 'x' : '', x.bath ? 'x' : '', x.note]);
+      rows.push([`${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`, hm(x.s), x.e ? hm(x.e) : '', x.e ? Math.round((x.e - x.s) / MIN) : '', kindNames(x), x.side.join('+'), x.ml || '', isFeed(x) && (x.pu || x.st) ? (entryHow(x) === 'hand' ? 'per Hand' : 'Automat') : '', x.st || '', x.pu || '', x.wa || '', x.poo ? 'x' : '', x.pee ? 'x' : '', x.bath ? 'x' : '', x.temp ? String(x.temp).replace('.', ',') : '', x.temp ? tmOf(x.tm).n : '', x.med || '', (x.sym || []).join(', '), x.note]);
     }
     const csv = '﻿' + rows.map(r => r.map(q).join(';')).join('\r\n');
     exportFile(csv, `baby-protokoll-${dkey(new Date())}.csv`, 'text/csv', 'Baby-Protokoll');
@@ -862,6 +880,7 @@ const CHANGE = {
   name(el) { S.settings.name = el.value.trim(); save(); render(); },
   birth(el) { S.settings.birth = el.value; save(); render(); },
   vitdOn(el) { S.settings.vitd = el.checked; save(); },
+  prog(el) { const k = el.dataset.k; if (el.value) S.prog[k] = el.value; else delete S.prog[k]; save(); const y = window.scrollY; render(); window.scrollTo(0, y); },
   measOn(el) { const k = el.dataset.k, on = measOn().filter(x => x !== k); if (el.checked) on.push(k); S.settings.measOn = on.join(','); save(); refreshMeas(); },
   nightOn(el) { S.settings.nightOn = el.checked; feedChanged(); },
 };
@@ -932,6 +951,7 @@ if (window.Cloud) Cloud.init({
     const m = {};
     for (const [k, [p, arr]] of Object.entries(CLOUD_ARR)) for (const x of S[arr]) m[p + x.id] = { kind: k, data: x };
     for (const d of Object.keys(S.vitd)) if (S.vitd[d]) m['v:' + d] = { kind: 'vitd', data: true };
+    for (const k of Object.keys(S.prog)) if (S.prog[k]) m['p:' + k] = { kind: 'prog', data: { d: S.prog[k] } };
     const st = {}, def = fresh().settings;
     for (const k of ['name', 'birth', 'vitd', 'feedInt', 'nightOn', 'nightInt', 'scoops', 'water', 'stufe', 'how', 'sex', 'measOn', 'measCustom']) st[k] = S.settings[k];
     m.settings = { kind: 'settings', data: st, soft: Object.keys(st).every(k => st[k] === def[k]) };
@@ -943,6 +963,7 @@ if (window.Cloud) Cloud.init({
       const arr = S[CLOUD_ARR[r.kind][1]], i = arr.findIndex(x => x.id === rid);
       if (r.deleted) { if (i >= 0) arr.splice(i, 1); } else if (i >= 0) arr[i] = r.data; else arr.push(r.data);
     } else if (r.kind === 'vitd') { if (r.deleted) delete S.vitd[rid]; else S.vitd[rid] = true; }
+    else if (r.kind === 'prog') { if (r.deleted || !r.data || !r.data.d) delete S.prog[rid]; else S.prog[rid] = r.data.d; }
     else if (r.kind === 'settings' && r.data) Object.assign(S.settings, r.data);
   },
   persist() { save(true); },

@@ -138,7 +138,8 @@ function devHTML() {
     <div class="chiprow wrap devchips">${CHECKPOINTS.map(c => `<button type="button" class="chip ${c.m === sel ? 'on' : ''}" data-act="cpSet" data-m="${c.m}">${c.m} Mon.</button>`).join('')}</div>
     ${a != null ? `<p class="small muted" style="margin:8px 4px">Dein Baby ist ca. ${num(a)} Monate alt${S.settings.name ? ' (' + esc(S.settings.name) + ')' : ''}. Ausgewählt: Stand „${cp.m} Monate“.</p>` : `<p class="small muted" style="margin:8px 4px">Trage in den Einstellungen den Geburtstag ein, dann wird das passende Alter automatisch vorgewählt.</p>`}
     <div class="card kb-card"><div class="kb-h">🎯 Das können die meisten Kinder bis Ende des ${cp.m}. Monats</div>
-      ${Object.entries(cp.mil).map(([k, v]) => `<div class="kb-g"><b>${k}</b><ul>${v.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}
+      ${Object.entries(cp.mil).map(([k, v], ci) => `<div class="kb-g"><b>${k}</b><ul class="chk">${v.map((x, i) => { const key = `ms-${cp.m}-${ci}-${i}`, d = S.prog && S.prog[key]; return `<li><button type="button" class="mchk ${d ? 'on' : ''}" data-act="progToggle" data-k="${key}" aria-pressed="${!!d}"><i></i><span>${esc(x)}${d ? `<small>erreicht am ${fmtDate(fromKey(d))}</small>` : ''}</span></button></li>`; }).join('')}</ul></div>`).join('')}
+      <p class="small muted" style="margin:6px 0 0">Antippen = erreicht (mit Datum von heute). Zum Rückgängigmachen nochmal tippen.</p>
       <p class="small muted" style="margin:6px 0 0">Mindestens 75 % der Kinder schaffen das bis zu diesem Alter (CDC 2022). Ein Kind, das etwas noch nicht kann, ist deshalb nicht automatisch auffällig.</p></div>
     <div class="card kb-card"><div class="kb-h">🌱 So kannst du die Entwicklung fördern</div><ul>${cp.foerd.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
     <div class="card kb-card warn"><div class="kb-h">⚠️ Mit Kinderarzt/-ärztin besprechen, wenn …</div><ul>${cp.arzt.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
@@ -155,81 +156,12 @@ function kbHTML(t) {
     <p class="small muted" style="margin:10px 0 0">Quellen: ${esc(t.src)}</p></div></details>`;
 }
 function viewWissen() {
-  return `<div class="section-t">Entwicklung & Fördern</div>${devHTML()}
+  return `<div class="section-t">Entwicklung im Überblick</div>${areaHTML()}
+  <div class="section-t">Wann lernen Kinder was?</div>${motorHTML()}
+  <div class="section-t">Meilensteine nach Alter & Fördern</div>${devHTML()}
+  <div class="section-t">Vorsorge & Impfungen</div>${vorsorgeHTML()}
   <div class="section-t">Themen</div>${KB.map(kbHTML).join('')}
   <div class="section-t">Quellen</div>
   <div class="card" style="padding:14px 16px"><ul class="kb-src">${SOURCES.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
     <p class="small muted" style="margin:10px 0 0">Die Inhalte fassen allgemein anerkannte Empfehlungen zusammen und ersetzen keine individuelle ärztliche Beratung. Im Zweifel: Kinderärztin/Kinderarzt, Hebamme oder Notruf 112.</p></div>`;
-}
-
-/* ───────── Wachstumskurven (WHO-Standards 0–24 Monate) ───────── */
-const CURVE = {
-  g: { name: 'Gewicht', unit: 'kg', conv: v => v / 1000, dec: 1 },
-  cm: { name: 'Länge', unit: 'cm', conv: v => v, dec: 0 },
-  kopf: { name: 'Kopfumfang', unit: 'cm', conv: v => v, dec: 0 },
-};
-const Z = { 3: -1.8808, 15: -1.0364, 50: 0, 85: 1.0364, 97: 1.8808 };
-const lmsAt = (sex, k, mo) => {
-  const t = WHO[sex][k], x = Math.max(0, Math.min(24, mo)), i = Math.min(23, Math.floor(x)), f = x - i;
-  return [0, 1, 2].map(j => t[i][j] + (t[i + 1][j] - t[i][j]) * f);
-};
-const valAtZ = (sex, k, mo, z) => { const [L, M, S_] = lmsAt(sex, k, mo); return L ? M * Math.pow(1 + L * S_ * z, 1 / L) : M * Math.exp(S_ * z); };
-const zOf = (sex, k, mo, v) => { const [L, M, S_] = lmsAt(sex, k, mo); return L ? (Math.pow(v / M, L) - 1) / (L * S_) : Math.log(v / M) / S_; };
-function normCdf(z) { // Näherung (Abramowitz/Stegun)
-  const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2);
-  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-  return z > 0 ? 1 - p : p;
-}
-const pctText = p => p < 1 ? '< 1.' : p > 99 ? '> 99.' : Math.round(p) + '.';
-
-function curvePoints(k) { // Messwerte mit Alter in Monaten
-  const b = S.settings.birth; if (!b) return [];
-  const b0 = fromKey(b).getTime();
-  return S.growth.filter(x => x[k] > 0).map(x => ({ mo: (fromKey(x.d).getTime() - b0) / DAY / 30.4375, v: CURVE[k].conv(x[k]), raw: x[k], d: x.d }))
-    .filter(p => p.mo >= -0.1 && p.mo <= 24.2).sort((a, b) => a.mo - b.mo);
-}
-function curveSVG(sex, k, pts) {
-  const W = 340, H = 250, ml = 36, mr = 10, mt = 12, mb = 28, w = W - ml - mr, h = H - mt - mb;
-  const ageNow = ageMonths() || 0, maxMo = Math.max(ageNow, ...pts.map(p => p.mo), 0);
-  const xmax = maxMo <= 5.5 ? 6 : maxMo <= 11.5 ? 12 : 24;
-  const xs = [], ys = Object.fromEntries(Object.keys(Z).map(p => [p, []]));
-  for (let m = 0; m <= xmax + 1e-9; m += xmax <= 12 ? .25 : .5) { xs.push(m); for (const p in Z) ys[p].push(valAtZ(sex, k, m, Z[p])); }
-  const all = [...ys[3], ...ys[97], ...pts.map(p => p.v)], lo0 = Math.min(...all), hi0 = Math.max(...all);
-  const step = (hi0 - lo0) > 12 ? 5 : (hi0 - lo0) > 6 ? 2 : (hi0 - lo0) > 2.5 ? 1 : .5;
-  const lo = Math.floor(lo0 / step) * step, hi = Math.ceil(hi0 / step) * step;
-  const X = m => ml + m / xmax * w, Y = v => mt + (1 - (v - lo) / (hi - lo)) * h;
-  const line = a => a.map((v, i) => `${i ? 'L' : 'M'}${X(xs[i]).toFixed(1)} ${Y(v).toFixed(1)}`).join('');
-  const band = (a, b) => line(a) + b.map((v, i) => `L${X(xs[b.length - 1 - i]).toFixed(1)} ${Y(b[b.length - 1 - i]).toFixed(1)}`).join('') + 'Z';
-  let g = '';
-  for (let v = lo; v <= hi + 1e-9; v += step) g += `<line class="gl" x1="${ml}" x2="${W - mr}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${ml - 5}" y="${Y(v) + 4}" text-anchor="end">${num(v)}</text>`;
-  const xt = xmax <= 6 ? 1 : xmax <= 12 ? 2 : 3;
-  for (let m = 0; m <= xmax; m += xt) g += `<line class="gl v" x1="${X(m)}" x2="${X(m)}" y1="${mt}" y2="${H - mb}"/><text class="ax" x="${X(m)}" y="${H - mb + 16}" text-anchor="middle">${m}</text>`;
-  const dots = pts.map(p => `<circle class="pt" cx="${X(p.mo).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="5"/>`).join('');
-  const path = pts.length > 1 ? `<path class="pl" d="${pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.mo).toFixed(1)} ${Y(p.v).toFixed(1)}`).join('')}"/>` : '';
-  return `<svg class="curve" viewBox="0 0 ${W} ${H}" role="img" aria-label="Wachstumskurve ${CURVE[k].name}">
-    ${g}<path class="b2" d="${band(ys[3], ys[97])}"/><path class="b1" d="${band(ys[15], ys[85])}"/>
-    <path class="c3" d="${line(ys[3])}"/><path class="c3" d="${line(ys[97])}"/><path class="c50" d="${line(ys[50])}"/>
-    ${path}${dots}
-    <text class="ax" x="${W - mr}" y="${H - 2}" text-anchor="end">Alter in Monaten</text><text class="ax" x="${ml}" y="9">${CURVE[k].name} in ${CURVE[k].unit}</text>
-  </svg>`;
-}
-function curvesHTML() {
-  const sex = S.settings.sex, k = S.ui.curve && CURVE[S.ui.curve] ? S.ui.curve : 'g';
-  let h = `<div class="section-t">Wachstumskurven (WHO)</div>`;
-  if (!S.settings.birth || !sex) {
-    return h + `<div class="card" style="padding:14px 16px"><p style="margin:0 0 10px;font-size:15px">Für die Kurven brauchen wir <b>Geschlecht</b> und <b>Geburtstag</b>.</p>
-      <div class="seg" style="margin-bottom:10px">${[['f', 'Mädchen'], ['m', 'Junge']].map(([v, n]) => `<button data-act="sexSet" data-v="${v}" class="${sex === v ? 'on' : ''}">${n}</button>`).join('')}</div>
-      <label class="setting" style="padding:0"><span class="lbl">Geburtstag</span><input type="date" data-change="birth" value="${S.settings.birth}"></label></div>`;
-  }
-  const pts = curvePoints(k);
-  const last = pts[pts.length - 1];
-  h += `<div class="card" style="padding:12px 12px 14px">
-    <div class="seg" style="margin-bottom:8px">${Object.entries(CURVE).map(([c, o]) => `<button data-act="curveSet" data-k="${c}" class="${k === c ? 'on' : ''}">${o.name}</button>`).join('')}</div>
-    ${curveSVG(sex, k, pts)}
-    <div class="curve-leg"><span><i class="l50"></i>Median (P50)</span><span><i class="l15"></i>P15–P85</span><span><i class="l3"></i>P3–P97 (Normbereich)</span><span><i class="ldot"></i>deine Messungen</span></div>
-    ${last ? (() => { const z = zOf(sex, k, last.mo, last.v), p = normCdf(z) * 100, ok = p >= 3 && p <= 97; return `<div class="curve-res ${ok ? 'ok' : 'chk'}"><b>Letzte Messung (${fmtDate(fromKey(last.d))}): ${k === 'g' ? last.raw.toLocaleString('de-DE') + ' g' : num(last.raw) + ' cm'}</b><span>≈ ${pctText(p)} Perzentile · ${ok ? 'im Normbereich (P3–P97)' : 'außerhalb des Normbereichs – bitte mit Kinderarzt/-ärztin besprechen'}</span></div>`; })() : `<p class="small muted" style="margin:10px 4px 0">Noch keine ${CURVE[k].name}-Messung. Trage unten eine Messung ein, dann erscheint sie in der Kurve.</p>`}
-    <p class="small muted" style="margin:10px 4px 0">Der Verlauf entlang einer Kurve ist aussagekräftiger als ein einzelner Wert. Gesunde Kinder wechseln oft in den ersten Monaten zwischen Perzentilen. WHO-Standards 0–24 Monate (${sex === 'f' ? 'Mädchen' : 'Jungen'}); bei Frühgeborenen bitte korrigiertes Alter und Kinderarzt beachten.</p>
-    <div style="margin-top:8px"><button class="btn plain" data-act="sexSet" data-v="${sex === 'f' ? 'm' : 'f'}" style="font-size:13px;padding:8px 12px">Geschlecht ändern (${sex === 'f' ? 'Mädchen' : 'Junge'})</button></div>
-  </div>`;
-  return h;
 }
