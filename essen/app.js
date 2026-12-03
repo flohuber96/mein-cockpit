@@ -315,12 +315,16 @@ function cleanRoutine(r) {
   if (!isObj(r) || !isStr(r.id) || !isStr(r.n)) return null;
   const ok = isNum(r.every) && r.every >= 1 && ['d', 'w', 'm', 'y'].includes(r.unit) && isStr(r.a) && (r.last == null || isDay(r.last))
     && (r.snooze === undefined || isDay(r.snooze)) && (r.mins === undefined || isNum(r.mins)) && (r.who === undefined || ['', 'Fee', 'Flo'].includes(r.who))
-    && (r.hist === undefined || (Array.isArray(r.hist) && r.hist.every(h => isObj(h) && isDay(h.d))));
+    && (r.hist === undefined || (Array.isArray(r.hist) && r.hist.every(h => isObj(h) && isDay(h.d))))
+    && (r.mode === undefined || r.mode === 'after' || (r.mode === 'fixed' && ['w', 'm', 'y'].includes(r.unit) && isDay(r.anchor) && (r.wd === undefined || (Array.isArray(r.wd) && r.wd.every(x => Number.isInteger(x) && x >= 0 && x <= 6))) && (r.dom === undefined || (Number.isInteger(r.dom) && r.dom >= 0 && r.dom <= 31))));
   if (ok) return r;
   const o = { ...r, every: isNum(+r.every) && +r.every >= 1 ? Math.round(+r.every) : 1, unit: ['d', 'w', 'm', 'y'].includes(r.unit) ? r.unit : 'w', a: isStr(r.a) ? r.a : 'sonst',
     last: isDay(r.last) ? r.last : null, mins: isNum(+r.mins) ? +r.mins : 0, who: ['Fee', 'Flo'].includes(r.who) ? r.who : '',
     hist: Array.isArray(r.hist) ? r.hist.filter(h => isObj(h) && isDay(h.d)) : [] };
   if (!isDay(r.snooze)) delete o.snooze;
+  if (o.mode === 'fixed' && !(['w', 'm', 'y'].includes(o.unit) && isDay(o.anchor))) { delete o.mode; delete o.wd; delete o.dom; delete o.anchor; }
+  else if (o.mode === 'fixed') { if (Array.isArray(o.wd)) o.wd = o.wd.filter(x => Number.isInteger(x) && x >= 0 && x <= 6); else delete o.wd; if (!(Number.isInteger(o.dom) && o.dom >= 0 && o.dom <= 31)) delete o.dom; }
+  else if (o.mode !== undefined) { delete o.mode; delete o.wd; delete o.dom; delete o.anchor; }
   return o;
 }
 function cleanEnergy(x) {
@@ -1739,7 +1743,7 @@ const ACT = {
   cookMove(el) { cookMove(topSheet(), +el.dataset.n); },
   step(el) {
     const st = el.closest('[data-stepper]'), out = $('output', st);
-    const v = Math.max(1, Math.min(50, (+out.textContent || 1) + +el.dataset.n));
+    const v = Math.max(1, Math.min(+st.dataset.max || 50, (+out.textContent || 1) + +el.dataset.n));
     out.textContent = v;
     const sh = topSheet();
     if (st.dataset.stepper === 'detServ') drawIngredients(sh);

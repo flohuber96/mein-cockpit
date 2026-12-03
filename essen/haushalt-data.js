@@ -11,6 +11,7 @@ const AREAS = [
   { k: 'orga', name: 'Organisation', e: '🗂️' },
   { k: 'baby', name: 'Baby & Kind', e: '🧸' },
   { k: 'draussen', name: 'Balkon & Draußen', e: '🌿' },
+  { k: 'saison', name: 'Saison & Quartal', e: '🗓️' },
   { k: 'sonst', name: 'Sonstiges', e: '📌' },
 ];
 const AREA_BY = Object.fromEntries(AREAS.map(a => [a.k, a]));
@@ -96,10 +97,60 @@ d-balkon|draussen|Balkon bzw. Terrasse fegen|2|w|10|0|Abfluss freihalten, besond
 d-pflanzen|draussen|Balkonpflanzen gießen und düngen|3|d|10|0|Im Hochsommer morgens oder abends täglich gießen, alle 1–2 Wochen düngen.
 d-moebel|draussen|Gartenmöbel reinigen bzw. einlagern|6|m|30|0|Im Frühjahr aufstellen und reinigen, im Herbst trocken einlagern oder abdecken.
 `;
-const ROUTINE_TEMPLATES = ROUTINE_DATA.trim().split('\n').filter(l => l.trim()).map(l => {
-  const [id, a, n, every, unit, mins, basic, tip] = l.split('|');
-  return { tid: id, a, n, every: +every, unit, mins: +mins, basic: basic === '1', tip };
-});
+/* Vorschläge mit festem Zeitplan: id | Bereich | Name | Plan | Minuten | Grundausstattung | Tipp
+   Plan: a:3:d = alle 3 Tage nach dem Erledigen (d/w/m/y) · w:Di,Fr = feste Wochentage · w2:Sa = alle 2 Wochen am Samstag
+         m1:1 = monatlich am 1. · m3:1 = vierteljährlich am 1. · m6:L = halbjährlich am letzten Tag · y:15.03 = jährlich am 15. März */
+const ROUTINE_SCHED = `
+x-waschen-fest|waesche|Wäsche waschen – zweimal pro Woche (Di & Fr)|w:Di,Fr|10|0|Feste Waschtage sparen Entscheidungen: Di helle, Fr dunkle Wäsche – oder was bei euch anfällt.
+x-saugen-fest|boden|Staubsaugen – Mi & Sa|w:Mi,Sa|20|0|Zweimal pro Woche lohnt sich bei Kleinkind, Haustier oder Allergie.
+x-wischen-fest|boden|Böden wischen – jeden Samstag|w:Sa|20|0|Erst saugen, dann nebelfeucht wischen.
+x-bett-fest|wohnen|Bettwäsche wechseln – alle 2 Wochen am Samstag|w2:Sa|15|0|Feste Zweiwochen-Routine: immer in derselben Woche, nie vergessen.
+x-muell-fest|haus|Mülltonnen an die Straße – alle 2 Wochen montags|w2:Mo|5|0|Passe Wochentag und Rhythmus an deinen Abfuhrplan an (Abfallkalender).
+x-bad-fest|bad|Bad komplett putzen – samstags|w:Sa|30|0|WC, Dusche, Waschbecken, Spiegel und Boden in einem Rutsch.
+x-einkauf-fest|orga|Wocheneinkauf – samstags|w:Sa|60|0|Am besten nach dem Essensplan: Die Zutaten stehen schon auf der Einkaufsliste.
+x-wasser-nach|haus|Wasserkocher entkalken – 4 Wochen nach dem letzten Mal|a:4:w|5|0|Zählt ab dem Erledigen – nicht nach dem Kalender.
+s-fenster-fruehjahr|saison|Frühjahrsputz: Fenster innen und außen, Rahmen und Rollläden|y:15.03|120|0|Bei bedecktem Himmel putzen (keine Schlieren). Dichtungen mit Gummipflege behandeln.
+s-schraenke-fruehjahr|saison|Frühjahrsputz: Schränke ausräumen, auswischen, aussortieren|y:15.04|90|0|Immer nur einen Schrank pro Tag – dann bleibt es machbar.
+s-balkon-fruehjahr|saison|Balkon bzw. Terrasse grundreinigen und Möbel rausstellen|y:01.04|60|0|Bürste, Wasser und etwas Schmierseife; Holz nach dem Trocknen ölen.
+s-fahrrad-fruehjahr|saison|Fahrrad-Check: Reifendruck, Bremsen, Kette ölen, Licht|y:10.03|30|0|Vor der ersten Tour, nicht danach. Bei Bedarf in die Werkstatt.
+s-reifen-sommer|saison|Reifenwechsel auf Sommerreifen|y:01.04|60|0|Faustregel „O bis O“: von Ostern bis Oktober. Termin früh buchen.
+s-reifen-winter|saison|Reifenwechsel auf Winterreifen|y:01.10|60|0|Profiltiefe prüfen (mind. 4 mm für Winterreifen empfohlen).
+s-pflanzen-fruehjahr|saison|Zimmer- und Balkonpflanzen umtopfen und düngen|y:01.04|45|0|Das Frühjahr ist die beste Zeit: Die Pflanzen starten in die Wachstumsphase.
+s-kleider-fruehjahr|saison|Kleiderschrank: Frühjahr/Sommer raus, Winter einlagern|y:01.04|60|0|Dabei gleich aussortieren. Alles gewaschen einlagern (gegen Motten).
+s-kleider-herbst|saison|Kleiderschrank: Herbst/Winter raus, Sommer einlagern|y:01.10|60|0|Winterjacken und Schals prüfen, Handschuhe und Mützen ergänzen.
+s-balkon-herbst|saison|Balkon winterfest machen: Pflanzen, Möbel, Abfluss|y:15.10|45|0|Empfindliche Pflanzen reinholen, Möbel abdecken, Abfluss von Laub befreien.
+s-dichtungen-herbst|saison|Fenster- und Türdichtungen prüfen und pflegen|y:01.10|20|0|Mit Papierstreifen testen: Hält die Dichtung nicht, ist sie undicht – Heizkosten sparen.
+s-rinne-herbst|saison|Dachrinne und Regenrohre von Laub befreien|y:01.11|45|0|Nur sicher erreichbar machen – im Zweifel Fachbetrieb.
+s-winter|saison|Winterdienst vorbereiten: Streugut, Schneeschieber, Eiskratzer|y:15.11|10|0|Räum- und Streupflicht gilt je nach Gemeinde schon ab früh morgens.
+s-heizung-wartung|saison|Heizung: Wartung und Druck prüfen lassen|y:01.09|15|0|Termin vor der Heizsaison buchen – später sind die Handwerker voll.
+s-backofen-quartal|saison|Backofen gründlich reinigen: Bleche, Gitter, Dichtung|m3:1|30|0|Pyrolyse- oder Katalysefunktion nutzen, sonst Natron-Paste über Nacht.
+s-waschmaschine-quartal|saison|Waschmaschine & Trockner: Schläuche, Sieb und Dichtung gründlich|m3:1|25|0|Auf Feuchtigkeit und Risse an den Schläuchen achten.
+s-matratze-quartal|saison|Matratze und Sofa absaugen und lüften|m3:1|20|0|Matratze bei Sonne lüften; Backpulver über Nacht gegen Gerüche, dann absaugen.
+s-fugen-quartal|saison|Fugen und Silikon im Bad auffrischen|m3:1|20|0|Schimmel früh behandeln; Silikon nach 5–10 Jahren erneuern.
+s-rollladen-halbjahr|saison|Rollläden bzw. Jalousien reinigen|m6:1|30|0|Lamellen mit feuchtem Tuch abwischen, Führungsschienen absaugen.
+s-quartal-check|orga|Quartals-Check: Finanzen, Fotos sichern, Backups prüfen|m3:1|45|0|Haushaltsbuch abschließen, Handyfotos sichern, Backups testen.
+s-versicherung|orga|Versicherungen und Verträge auf Preis und Bedarf prüfen|y:15.09|60|0|Vergleichsportale nutzen; viele Verträge lassen sich zum Jahresende kündigen.
+s-steuer|orga|Steuerunterlagen sammeln|m1:L|20|0|Belege monatlich ablegen – dann ist die Erklärung kein Großprojekt.
+`;
+const PLAN_DAYS = { Mo: 0, Di: 1, Mi: 2, Do: 3, Fr: 4, Sa: 5, So: 6 };
+function parseSched(p) {
+  let m;
+  if ((m = /^a:(\d+):([dwmy])$/.exec(p))) return { every: +m[1], unit: m[2] };
+  if ((m = /^w(\d*):(.+)$/.exec(p))) return { mode: 'fixed', unit: 'w', every: +m[1] || 1, wd: m[2].split(',').map(x => PLAN_DAYS[x]).filter(x => x != null) };
+  if ((m = /^m(\d+):(\d+|L)$/.exec(p))) return { mode: 'fixed', unit: 'm', every: +m[1], dom: m[2] === 'L' ? 0 : +m[2] };
+  if ((m = /^y:(\d+)\.(\d+)$/.exec(p))) return { mode: 'fixed', unit: 'y', every: 1, day: +m[1], month: +m[2] };
+  return { every: 1, unit: 'w' };
+}
+const ROUTINE_TEMPLATES = [
+  ...ROUTINE_DATA.trim().split('\n').filter(l => l.trim()).map(l => {
+    const [id, a, n, every, unit, mins, basic, tip] = l.split('|');
+    return { tid: id, a, n, every: +every, unit, mins: +mins, basic: basic === '1', tip };
+  }),
+  ...ROUTINE_SCHED.trim().split('\n').filter(l => l.trim()).map(l => {
+    const [id, a, n, plan, mins, basic, tip] = l.split('|');
+    return { tid: id, a, n, ...parseSched(plan), mins: +mins, basic: basic === '1', tip };
+  }),
+];
 const TEMPLATE_BY = Object.fromEntries(ROUTINE_TEMPLATES.map(t => [t.tid, t]));
 
 /* ───────── Wissen ───────── */
