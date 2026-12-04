@@ -1,0 +1,15 @@
+{
+  "name": "Rad-Vorbereitung",
+  "short_name": "Rad",
+  "description": "Großglockner Classic 2026 – Sub 2h: Prognose, Training, Plan und Rad-Setup",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef4e7",
+  "theme_color": "#eef4e7",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
