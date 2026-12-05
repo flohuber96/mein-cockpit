@@ -1,6 +1,6 @@
 // Offline-Cache für die Rad-Vorbereitung. Bei Änderungen VERSION erhöhen.
-const VERSION = 'rad-v1';
-const FILES = ['./', 'index.html', 'app.css', 'app.js', 'data.js', '../shared/cloud.js', '../shared/ui.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const VERSION = 'rad-v2';
+const FILES = ['./', 'index.html', 'app.css', 'app.js', 'data.js', 'coach.js', '../shared/cloud.js', '../shared/ui.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION)

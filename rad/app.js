@@ -33,9 +33,9 @@ const vib = () => { if (navigator.vibrate) navigator.vibrate(8); };
 const KEY = 'rad.v1';
 let rebuilt = false;
 const DEF = { theme: 'auto', bikeKg: 8.5, raceIf: 0.93, raceDate: '', resultMin: null, noCand: false };
-function fresh() { return { v: 1, sid: uid(), settings: Object.assign({}, DEF), log: [], parts: {}, ui: { view: 'goal' } }; }
+function fresh() { return { v: 1, sid: uid(), settings: Object.assign({}, DEF), log: [], parts: {}, plans: [], done: {}, ui: { view: 'week' } }; }
 function load() {
-  try { const raw = localStorage.getItem(KEY); if (raw) { const j = JSON.parse(raw); if (j && typeof j === 'object') { const f = fresh(); return Object.assign(f, j, { settings: Object.assign(f.settings, j.settings), ui: Object.assign(f.ui, j.ui) }); } } } catch (e) { /* beschädigt */ }
+  try { const raw = localStorage.getItem(KEY); if (raw) { const j = JSON.parse(raw); if (j && typeof j === 'object') { const f = fresh(); const o = Object.assign(f, j, { settings: Object.assign(f.settings, j.settings), ui: Object.assign(f.ui, j.ui) }); if (!Array.isArray(o.plans)) o.plans = []; if (!o.done || typeof o.done !== 'object') o.done = {}; return o; } } } catch (e) { /* beschädigt */ }
   rebuilt = true; return fresh();
 }
 let S = load();
@@ -43,7 +43,7 @@ function save(fromServer) {
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Speichern fehlgeschlagen'); }
   if (!fromServer && window.Cloud) Cloud.soon();
 }
-const ui = { range: 'all', metric: 'km', where: 'all', allRows: false, wiKg: null, wiFtp: null };
+const ui = { range: 'all', metric: 'km', where: 'all', allRows: false, wiKg: null, wiFtp: null, week: null };
 
 /* ───────── Körper-Coach (gleiche Domain): Fahrten, Gewicht, FTP lesen ───────── */
 function koerper() {
@@ -54,12 +54,13 @@ const INDOOR = /whoosh|zwift|rouvy|indoor|rolle|trainer|smart|erg/i;
 /* ───────── Fahrten zusammenführen ───────── */
 function sessions() {
   const out = R.sessions.map((r, i) => ({ id: 'p' + i, d: r[0], io: r[1], t: r[2], km: r[3], min: r[4] == null ? null : r[4], hm: r[5] == null ? null : r[5], w: r[6] || null, hr: r[7] || null, tss: r[8] == null ? null : r[8], note: r[9] || '', bad: r[10] === 'bad', src: 'p' }));
+  coachRides().forEach(c => { if (!out.some(o => o.d === c.d && (Math.abs(o.km - c.km) < 0.6 || (!c.km && o.min && Math.abs(o.min - (c.min || 0)) < 3)))) out.push(c); });
   const k = koerper();
   if (k && Array.isArray(k.rides)) {
     k.rides.forEach(r => {
       if (!r || !r.s) return;
       const d = dkey(new Date(r.s)), km = +r.km || 0;
-      if (out.some(o => o.src === 'p' && o.d === d && (Math.abs(o.km - km) < 0.6 || (!km && o.min && Math.abs(o.min - (r.min || 0)) < 3)))) return;
+      if (out.some(o => o.src !== 'k' && o.d === d && (Math.abs(o.km - km) < 0.6 || (!km && o.min && Math.abs(o.min - (r.min || 0)) < 3)))) return;
       const io = r.indoor || INDOOR.test(r.n || '') || r.src === 'training' || (!km && r.min) ? 'i' : 'o';
       const ftp = curFtp(), n = r.np || r.w, h = (r.min || 0) / 60;
       const tss = r.tssDev || (ftp && n ? h * (n / ftp) * (n / ftp) * 100 : r.min ? h * 50 : null);
@@ -72,6 +73,7 @@ function sessions() {
 /* ───────── Gewicht & FTP: Plan-Startwert + eigene Einträge + Körper-Coach ───────── */
 function marks() {
   const m = [{ d: R.plan.created, kg: R.plan.athlete.kg, ftp: R.plan.athlete.ftp, src: 'plan' }];
+  coachMarks().forEach(c => m.push(c));
   S.log.forEach(l => m.push(Object.assign({ src: 'log' }, l)));
   const k = koerper();
   if (k && k.well) Object.keys(k.well).forEach(d => { const w = k.well[d]; if (w && w.kg && !S.log.some(l => l.d === d && l.kg)) m.push({ d, kg: +w.kg, src: 'k' }); });
@@ -215,14 +217,16 @@ function timeChart(series, { from, to, fmt, min = 0, max, refs = [], H = 200 }) 
 const legend = items => `<div class="legend">${items.map(([cls, n, shape]) => `<span><i class="lg ${cls} ${shape || ''}"></i>${esc(n)}</span>`).join('')}</div>`;
 
 /* ───────── Render ───────── */
-const TITLES = { goal: 'Ziel', train: 'Training', plan: 'Plan', bike: 'Rad', settings: 'Einstellungen' };
+const TITLES = { week: 'Woche', goal: 'Ziel', train: 'Training', plan: 'Plan', bike: 'Rad', settings: 'Einstellungen' };
 function render() {
   const v = S.ui.view;
   $('#title').textContent = TITLES[v];
   $('#sub').textContent = v === 'settings' ? 'Rad-Vorbereitung' : R.plan.title + ' · Sub 2h';
   document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
   $('.gear-btn').classList.toggle('on', v === 'settings');
-  $('#main').innerHTML = ({ goal: vGoal, train: vTrain, plan: vPlan, bike: vBike, settings: vSettings })[v]();
+  $('#hact').querySelectorAll('.hadd').forEach(b => b.remove());
+  if (v === 'week' && (S.plans || []).length) $('#hact').insertAdjacentHTML('beforeend', '<button class="hbtn hadd" data-act="paste" aria-label="Neuen Plan einfügen" title="Neuen Plan einfügen"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>');
+  $('#main').innerHTML = ({ week: vWeek, goal: vGoal, train: vTrain, plan: vPlan, bike: vBike, settings: vSettings })[v]();
   hideTip();
 }
 
@@ -286,7 +290,7 @@ function vGoal() {
   let lastKg = null, lastFtp = null;
   m.forEach(x => {
     if (x.kg) lastKg = x.kg; if (x.ftp) lastFtp = x.ftp;
-    const t = fromKey(x.d).getTime(), src = x.src === 'plan' ? 'Planstart' : x.src === 'k' ? 'aus Körper-Coach' : 'eigener Eintrag';
+    const t = fromKey(x.d).getTime(), src = x.src === 'plan' ? 'Planstart' : x.src === 'k' ? 'aus Körper-Coach' : x.src === 'coach' ? 'laut Trainingscoach' : 'eigener Eintrag';
     if (x.kg) ptsKg.push([t, x.kg, `<b>${fmtD(x.d)}</b><small>${num(x.kg)} kg · ${src}</small>`]);
     if (x.ftp) ptsFtp.push([t, x.ftp, `<b>${fmtD(x.d)}</b><small>FTP ${int(x.ftp)} W · ${src}</small>`]);
   });
@@ -428,7 +432,7 @@ function vTrain() {
     <div class="seg" style="margin-bottom:8px">${[['all', 'Alle'], ['i', 'Indoor'], ['o', 'Outdoor']].map(([k, n]) => `<button class="${wh === k ? 'on' : ''}" data-act="where" data-v="${k}">${n}</button>`).join('')}</div>
     <div class="card rides">
       <div class="rr th"><span>Datum</span><span>km</span><span>Zeit</span><span>Hm</span><span>W</span></div>
-      ${shown.map(s => `<button class="rr ${s.bad ? 'bad' : ''}" data-act="ride" data-id="${s.id}"><span class="d"><i class="io ${s.io === 'i' ? 's-in' : 's-out'}"></i>${fmtDs(s.d)}<small>${esc(s.t)}${s.src === 'k' ? ' · Körper-Coach' : ''}</small></span><span>${num(s.km, 1)}</span><span>${hm(s.min)}</span><span>${s.hm == null ? '–' : int(s.hm)}</span><span>${s.w ? int(s.w) : '–'}</span></button>`).join('')}
+      ${shown.map(s => `<button class="rr ${s.bad ? 'bad' : ''}" data-act="ride" data-id="${s.id}"><span class="d"><i class="io ${s.io === 'i' ? 's-in' : 's-out'}"></i>${fmtDs(s.d)}<small>${esc(s.t)}${s.src === 'k' ? ' · Körper-Coach' : s.src === 'c' ? ' · Coach' : ''}</small></span><span>${num(s.km, 1)}</span><span>${hm(s.min)}</span><span>${s.hm == null ? '–' : int(s.hm)}</span><span>${s.w ? int(s.w) : '–'}</span></button>`).join('')}
       ${list.length > shown.length ? `<button class="hmore" data-act="allRows">Alle ${list.length} anzeigen</button>` : ''}
     </div>
     <p class="note">Neue Fahrten im <a href="../koerper/">Körper-Coach → Rad</a> eintragen oder als FIT-Datei importieren – sie erscheinen hier automatisch.</p>`;
@@ -443,7 +447,7 @@ function rideSheet(id) {
     ${row('Ø Tempo', s.min && s.km ? num(s.km / s.min * 60) + ' km/h' : null)}${row('Höhenmeter', s.hm != null ? int(s.hm) + ' m' : null)}
     ${row('VAM', s.hm && s.min ? int(s.hm / s.min * 60) + ' Hm/h' : null)}${row('Ø Leistung', s.w ? int(s.w) + ' W · ' + num(s.w / curKg(), 2) + ' W/kg' : null)}
     ${row('Ø Puls', s.hr ? int(s.hr) + ' bpm' : null)}${row('Belastung', s.tss ? int(s.tss) + ' TSS' + (s.io === 'o' && s.src === 'p' ? ' (geschätzt)' : '') : null)}
-    ${row('Quelle', s.src === 'k' ? 'Körper-Coach' : 'Projekt-Daten (Drive)')}
+    ${row('Quelle', s.src === 'k' ? 'Körper-Coach' : s.src === 'c' ? 'Trainingscoach (Rückblick)' : 'Projekt-Daten (Drive)')}
   </div>${s.note ? `<p class="note">${esc(s.note)}</p>` : ''}`
   });
 }
@@ -567,7 +571,12 @@ function gearChart(cad, vs) {
 /* ═════════ EINSTELLUNGEN ═════════ */
 function vSettings() {
   const st = S.settings, kg = curKg(), ftp = curFtp();
-  return `<div class="section-t">Rennen</div><div class="card">
+  return `<div class="section-t">Trainingscoach</div><div class="card menu">
+    <button data-act="coachSetup"><span class="ico">🔗</span>Anweisung für das Claude-Projekt</button>
+    <button data-act="paste"><span class="ico">📥</span>Neuen Plan einfügen</button>
+    ${plans().map(p => `<button data-act="delPlan" data-v="${p.woche}"><span class="ico">📋</span>${esc(p.titel || 'Wochenplan')}<span class="small muted" style="margin-left:auto">${weekLbl(p.woche)} ✕</span></button>`).join('')}
+  </div>
+  <div class="section-t">Rennen</div><div class="card">
     <div class="setting"><span class="lbl">Renndatum</span><input type="date" value="${esc(st.raceDate)}" data-chg="raceDate" style="width:160px"></div>
     <div class="setting"><span><span class="lbl">Ergebnis</span><br><span class="sub">h:mm oder h:mm:ss</span></span><input type="text" inputmode="numeric" placeholder="1:58:30" value="${st.resultMin ? hms(st.resultMin) : ''}" data-chg="result" style="width:110px"></div>
     <div class="setting"><span><span class="lbl">Rennleistung</span><br><span class="sub">Anteil der FTP, den du ~2 h halten kannst</span></span><div class="stepper"><button data-act="if" data-v="-1">−</button><b>${int(st.raceIf * 100)} %</b><button data-act="if" data-v="1">＋</button></div></div>
@@ -592,7 +601,7 @@ function vSettings() {
     <button data-act="export"><span class="ico">💾</span>Sicherung herunterladen (JSON)</button>
     <button data-act="wipe"><span class="ico">🗑️</span><span class="red">Eigene Einträge löschen</span></button>
   </div>
-  <p class="note">Die Projekt-Daten sind fest in der App hinterlegt. Gespeichert (und mit der Online-Datenbank abgeglichen) werden nur deine Einstellungen, Messwerte und der Upgrade-Status.</p>`;
+  <p class="note">Die Projekt-Daten sind fest in der App hinterlegt. Gespeichert (und mit der Online-Datenbank abgeglichen) werden deine Wochenpläne vom Trainingscoach, Häkchen, Einstellungen, Messwerte und der Upgrade-Status.</p>`;
 }
 function markSheet() {
   openSheet({
@@ -643,11 +652,12 @@ const ACT = {
     const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = `rad-vorbereitung-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   },
-  wipe() { confirmSheet('Eigene Messwerte, Upgrade-Status und Renndaten löschen? Die Projekt-Daten bleiben.', 'Löschen', () => { if (window.Cloud) Cloud.allowBulkDelete(); S.log = []; S.parts = {}; S.settings = Object.assign({}, DEF, { theme: S.settings.theme }); save(); render(); }); },
+  wipe() { confirmSheet('Wochenpläne, Häkchen, eigene Messwerte, Upgrade-Status und Renndaten löschen? Die Projekt-Daten bleiben.', 'Löschen', () => { if (window.Cloud) Cloud.allowBulkDelete(); S.log = []; S.parts = {}; S.plans = []; S.done = {}; S.settings = Object.assign({}, DEF, { theme: S.settings.theme }); save(); render(); }); },
   closeSheet() { closeSheet(); },
   confirmOk() { const f = pending.confirm; pending.confirm = null; closeSheet(); if (f) f(); },
   toastAct() { const f = pending.toast; pending.toast = null; $('#toast').classList.remove('show'); if (f) f(); }
 };
+Object.assign(ACT, COACH_ACT);
 const CHG = {
   raceDate(el) { S.settings.raceDate = el.value; save(); },
   result(el) { const v = el.value.trim(); if (!v) { S.settings.resultMin = null; save(); return; } const m = parseHm(v); if (!m || m < 60 || m > 300) { toast('Format z. B. 1:58:30'); return; } S.settings.resultMin = m; save(); toast('Ergebnis gespeichert'); },
@@ -661,6 +671,14 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => { const el = e.target.closest('[data-chg]'); if (el && CHG[el.dataset.chg]) CHG[el.dataset.chg](el); });
 document.addEventListener('input', e => {
   const el = e.target.closest('[data-inp]'); if (!el) return;
+  if (el.dataset.inp === 'paste') { previewPaste(); return; }
+  if (el.dataset.inp === 'pasteW') {
+    if (isDate(el.value) && pasteDraft) {
+      const w = pasteDraft.woche = pasteDraft.id = mondayOf(el.value), ex = (S.plans || []).find(x => x.woche === w);
+      $('#pasteWx').textContent = ex ? `⚠️ Ersetzt den vorhandenen Plan „${ex.titel || 'Wochenplan'}“ (${weekLbl(w)}).` : `Woche ${weekLbl(w)}`;
+    }
+    return;
+  }
   if (el.dataset.inp === 'wiF') { ui.wiFtp = +el.value; $('#wiFv').textContent = el.value + ' W'; }
   if (el.dataset.inp === 'wiK') { ui.wiKg = +el.value; $('#wiKv').textContent = el.value + ' kg'; }
   $('#wiOut').innerHTML = wiText(ui.wiFtp || Math.round(curFtp() / 5) * 5, ui.wiKg || Math.round(curKg()));
@@ -701,13 +719,15 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !s
 /* ───────── Online-Datenbank ───────── */
 const SYNC_SET = ['bikeKg', 'raceIf', 'raceDate', 'resultMin', 'noCand'];
 if (window.Cloud) Cloud.init({
-  app: 'rad', rebuilt, kinds: ['settings', 'mark', 'parts'],
+  app: 'rad', rebuilt, kinds: ['settings', 'mark', 'parts', 'plan', 'done'],
   records() {
     const m = {};
     S.log.forEach(l => { m['m_' + l.id] = { kind: 'mark', data: l }; });
     const st = {}; SYNC_SET.forEach(k => { st[k] = S.settings[k]; });
     m.settings = { kind: 'settings', data: st, soft: SYNC_SET.every(k => st[k] === DEF[k]) };
     m.parts = { kind: 'parts', data: S.parts, soft: !Object.keys(S.parts).length };
+    (S.plans || []).forEach(p => { m['w_' + p.woche] = { kind: 'plan', data: p }; });
+    m.done = { kind: 'done', data: S.done || {}, soft: !Object.keys(S.done || {}).length };
     return m;
   },
   apply(r) {
@@ -716,6 +736,11 @@ if (window.Cloud) Cloud.init({
       if (r.deleted) { if (i >= 0) S.log.splice(i, 1); } else if (r.data && typeof r.data === 'object') { if (i >= 0) S.log[i] = r.data; else S.log.push(r.data); }
     } else if (r.kind === 'settings' && r.data && !r.deleted) Object.assign(S.settings, r.data);
     else if (r.kind === 'parts' && r.data && !r.deleted) S.parts = r.data;
+    else if (r.kind === 'done' && r.data && !r.deleted) S.done = r.data;
+    else if (r.kind === 'plan') {
+      const w = r.id.slice(2); S.plans = (S.plans || []).filter(p => p.woche !== w);
+      if (!r.deleted && r.data && typeof r.data === 'object' && r.data.woche) S.plans.push(r.data);
+    }
   },
   persist() { save(true); },
   refresh() { if (sheetStack.length) { needRender = true; return; } keep(render); },
